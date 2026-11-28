@@ -7,7 +7,16 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    this.load.json('asset.manifest', `${import.meta.env.BASE_URL}assets/manifest.json`);
+    this.load.json(
+      'asset.manifest',
+      `${import.meta.env.BASE_URL}assets/manifest.json`,
+    );
+    this.load.json('map.coast', `${import.meta.env.BASE_URL}data/coast.json`);
+    this.load.json('map.ports', `${import.meta.env.BASE_URL}data/ports.json`);
+    this.load.json(
+      'map.straits',
+      `${import.meta.env.BASE_URL}data/straits.json`,
+    );
   }
 
   create(): void {
@@ -24,7 +33,9 @@ export class BootScene extends Phaser.Scene {
         this.load.image(key, entry.url);
       }
     }
-    this.load.once(Phaser.Loader.Events.COMPLETE, () => this.scene.start('SeaScene'));
+    this.load.once(Phaser.Loader.Events.COMPLETE, () =>
+      this.scene.start('SeaScene'),
+    );
     this.load.start();
   }
 }
