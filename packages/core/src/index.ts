@@ -10,6 +10,7 @@ export * from './util/rng.js';
 export { hashState } from './util/hash.js';
 export { createWorld } from './world.js';
 export { upgradeWorldState } from './migration.js';
+export { serialize, deserialize, WorldStateSchema, SaveError } from './save.js';
 export type { LegacyWorldState, PreviousWorldState } from './migration.js';
 export { step } from './step.js';
 export { provisionDays } from './provisions.js';

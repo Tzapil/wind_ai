@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BalanceSchema,
+  GoodDefSchema,
+  PortDefSchema,
+  ShipDefSchema,
+  WindDefSchema,
+} from '../src/data/schemas.js';
+import { deserialize, SaveError, serialize } from '../src/save.js';
+import { createWorld } from '../src/world.js';
+import { step } from '../src/step.js';
+import { hashState } from '../src/util/hash.js';
+import type { GameData } from '../src/types.js';
+import goods from '../../client/public/data/goods.json';
+import ports from '../../client/public/data/ports.json';
+import ship from '../../client/public/data/ship.json';
+import wind from '../../client/public/data/wind.json';
+import balance from '../../client/public/data/balance.json';
+import v0Save from './golden-saves/v0.json';
+
+const data: GameData = {
+  goods: goods.map((value) => GoodDefSchema.parse(value)),
+  ports: ports.map((value) => PortDefSchema.parse(value)),
+  ships: [ShipDefSchema.parse(ship)],
+  wind: WindDefSchema.parse(wind),
+  balance: BalanceSchema.parse(balance),
+  nav: {
+    cellKm: 1,
+    width: 1,
+    height: 1,
+    originX: 0,
+    originY: 0,
+    bits: new Uint8Array([1]),
+  },
+};
+
+describe('core saves', () => {
+  it('round trips a running world without changing the source or hash', () => {
+    const world = createWorld(data, { seed: 31, playerName: 'Captain' });
+    step(world, [{ type: 'BuyGoods', goodId: 'wine', qty: 5 }], data);
+    for (let i = 0; i < 400; i += 1) step(world, [], data);
+    const before = hashState(world);
+    const file = serialize(world);
+    expect(file.schemaVersion).toBe(3);
+    expect(file.seed).toBe(world.seed);
+    expect(file.savedAt).toMatch(/^\d{4}-\d\d-\d\dT/);
+    expect(hashState(deserialize(JSON.parse(JSON.stringify(file)), data))).toBe(
+      before,
+    );
+    expect(hashState(world)).toBe(before);
+    expect(file.state).not.toBe(world);
+  });
+
+  it('migrates the committed version 0 sample through every version', () => {
+    const loaded = deserialize(v0Save, data);
+    const original = createWorld(data, { seed: 31, playerName: 'Captain' });
+    expect(loaded.schemaVersion).toBe(3);
+    expect(hashState(loaded)).toBe(hashState(original));
+    expect(v0Save.schemaVersion).toBe(0);
+    expect(v0Save.state).not.toHaveProperty('goals');
+  });
+
+  it('rejects garbage, foreign files, mismatched versions, and bad state with useful errors', () => {
+    expect(() => deserialize(null, data)).toThrow(SaveError);
+    expect(() => deserialize({ hello: 'world' }, data)).toThrow(
+      /Invalid save header/,
+    );
+    const file = serialize(
+      createWorld(data, { seed: 31, playerName: 'Captain' }),
+    );
+    expect(() => deserialize({ ...file, format: 'other' }, data)).toThrow(
+      /format/,
+    );
+    expect(() => deserialize({ ...file, schemaVersion: 9 }, data)).toThrow(
+      /Unsupported save version 9/,
+    );
+    expect(() => deserialize({ ...file, seed: 42 }, data)).toThrow(
+      /seed does not match/,
+    );
+    expect(() => deserialize({ ...file, savedAt: 'yesterday' }, data)).toThrow(
+      /savedAt/,
+    );
+    const badState = structuredClone(file.state) as typeof file.state & {
+      player: { ship: { crew: number } };
+    };
+    badState.player.ship.crew = -1;
+    expect(() => deserialize({ ...file, state: badState }, data)).toThrow(
+      /player.ship.crew/,
+    );
+    const missingPort = structuredClone(file.state) as {
+      ports: Record<string, unknown>;
+    };
+    delete missingPort.ports.athens;
+    expect(() => deserialize({ ...file, state: missingPort }, data)).toThrow(
+      /ports do not match/,
+    );
+  });
+});

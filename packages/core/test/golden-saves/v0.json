@@ -1,0 +1,422 @@
+{
+  "format": "poputnogo-vetra-save",
+  "schemaVersion": 0,
+  "gameVersion": "0.0.0",
+  "savedAt": "1970-01-01T00:00:00.000Z",
+  "seed": 31,
+  "state": {
+    "schemaVersion": 0,
+    "seed": 31,
+    "tick": 200,
+    "rng": {
+      "wind": [1166674807, 1447192772, 3168979795, 1275967267],
+      "market": [3380845805, 709051752, 2175354601, 3950225031],
+      "misc": [3505377852, 1100419311, 2325777754, 3336967753]
+    },
+    "wind": {
+      "regions": {
+        "aegean": {
+          "fromDeg": 0,
+          "targetFromDeg": 0,
+          "transitionLeft": 0,
+          "nextChangeDay": 2
+        },
+        "marmara": {
+          "fromDeg": 30,
+          "targetFromDeg": 30,
+          "transitionLeft": 0,
+          "nextChangeDay": 1
+        },
+        "adriatic": {
+          "fromDeg": 320,
+          "targetFromDeg": 320,
+          "transitionLeft": 0,
+          "nextChangeDay": 1
+        },
+        "ionian": {
+          "fromDeg": 315,
+          "targetFromDeg": 315,
+          "transitionLeft": 0,
+          "nextChangeDay": 2
+        },
+        "libyan": {
+          "fromDeg": 315,
+          "targetFromDeg": 315,
+          "transitionLeft": 0,
+          "nextChangeDay": 3
+        },
+        "levant": {
+          "fromDeg": 270,
+          "targetFromDeg": 270,
+          "transitionLeft": 0,
+          "nextChangeDay": 2
+        },
+        "west": {
+          "fromDeg": 300,
+          "targetFromDeg": 300,
+          "transitionLeft": 0,
+          "nextChangeDay": 1
+        },
+        "atlantic": {
+          "fromDeg": 340,
+          "targetFromDeg": 340,
+          "transitionLeft": 0,
+          "nextChangeDay": 1
+        }
+      }
+    },
+    "ports": {
+      "athens": {
+        "market": {
+          "grain": {
+            "stock": 84,
+            "target": 80,
+            "history": []
+          },
+          "wine": {
+            "stock": 425,
+            "target": 400,
+            "history": []
+          },
+          "honey": {
+            "stock": 313,
+            "target": 300,
+            "history": []
+          },
+          "cotton": {
+            "stock": 128,
+            "target": 120,
+            "history": []
+          },
+          "cedar": {
+            "stock": 106,
+            "target": 120,
+            "history": []
+          },
+          "soap": {
+            "stock": 141,
+            "target": 120,
+            "history": []
+          },
+          "copper": {
+            "stock": 134,
+            "target": 120,
+            "history": []
+          },
+          "glass": {
+            "stock": 138,
+            "target": 120,
+            "history": []
+          },
+          "carpets": {
+            "stock": 122,
+            "target": 120,
+            "history": []
+          },
+          "pepper": {
+            "stock": 115,
+            "target": 120,
+            "history": []
+          }
+        }
+      },
+      "istanbul": {
+        "market": {
+          "grain": {
+            "stock": 128,
+            "target": 120,
+            "history": []
+          },
+          "wine": {
+            "stock": 71,
+            "target": 80,
+            "history": []
+          },
+          "honey": {
+            "stock": 68,
+            "target": 60,
+            "history": []
+          },
+          "cotton": {
+            "stock": 134,
+            "target": 120,
+            "history": []
+          },
+          "cedar": {
+            "stock": 105,
+            "target": 120,
+            "history": []
+          },
+          "soap": {
+            "stock": 72,
+            "target": 70,
+            "history": []
+          },
+          "copper": {
+            "stock": 472,
+            "target": 400,
+            "history": []
+          },
+          "glass": {
+            "stock": 104,
+            "target": 120,
+            "history": []
+          },
+          "carpets": {
+            "stock": 249,
+            "target": 300,
+            "history": []
+          },
+          "pepper": {
+            "stock": 111,
+            "target": 120,
+            "history": []
+          }
+        }
+      },
+      "alexandria": {
+        "market": {
+          "grain": {
+            "stock": 535,
+            "target": 500,
+            "history": []
+          },
+          "wine": {
+            "stock": 99,
+            "target": 120,
+            "history": []
+          },
+          "honey": {
+            "stock": 122,
+            "target": 120,
+            "history": []
+          },
+          "cotton": {
+            "stock": 448,
+            "target": 450,
+            "history": []
+          },
+          "cedar": {
+            "stock": 81,
+            "target": 80,
+            "history": []
+          },
+          "soap": {
+            "stock": 128,
+            "target": 120,
+            "history": []
+          },
+          "copper": {
+            "stock": 69,
+            "target": 80,
+            "history": []
+          },
+          "glass": {
+            "stock": 72,
+            "target": 60,
+            "history": []
+          },
+          "carpets": {
+            "stock": 138,
+            "target": 120,
+            "history": []
+          },
+          "pepper": {
+            "stock": 276,
+            "target": 300,
+            "history": []
+          }
+        }
+      },
+      "beirut": {
+        "market": {
+          "grain": {
+            "stock": 106,
+            "target": 120,
+            "history": []
+          },
+          "wine": {
+            "stock": 74,
+            "target": 70,
+            "history": []
+          },
+          "honey": {
+            "stock": 118,
+            "target": 120,
+            "history": []
+          },
+          "cotton": {
+            "stock": 99,
+            "target": 120,
+            "history": []
+          },
+          "cedar": {
+            "stock": 332,
+            "target": 400,
+            "history": []
+          },
+          "soap": {
+            "stock": 119,
+            "target": 120,
+            "history": []
+          },
+          "copper": {
+            "stock": 113,
+            "target": 120,
+            "history": []
+          },
+          "glass": {
+            "stock": 127,
+            "target": 120,
+            "history": []
+          },
+          "carpets": {
+            "stock": 99,
+            "target": 120,
+            "history": []
+          },
+          "pepper": {
+            "stock": 127,
+            "target": 120,
+            "history": []
+          }
+        }
+      },
+      "venice": {
+        "market": {
+          "grain": {
+            "stock": 117,
+            "target": 120,
+            "history": []
+          },
+          "wine": {
+            "stock": 138,
+            "target": 120,
+            "history": []
+          },
+          "honey": {
+            "stock": 136,
+            "target": 120,
+            "history": []
+          },
+          "cotton": {
+            "stock": 83,
+            "target": 70,
+            "history": []
+          },
+          "cedar": {
+            "stock": 100,
+            "target": 120,
+            "history": []
+          },
+          "soap": {
+            "stock": 359,
+            "target": 400,
+            "history": []
+          },
+          "copper": {
+            "stock": 116,
+            "target": 120,
+            "history": []
+          },
+          "glass": {
+            "stock": 281,
+            "target": 350,
+            "history": []
+          },
+          "carpets": {
+            "stock": 103,
+            "target": 120,
+            "history": []
+          },
+          "pepper": {
+            "stock": 72,
+            "target": 60,
+            "history": []
+          }
+        }
+      }
+    },
+    "player": {
+      "name": "Captain",
+      "silver": 1000,
+      "location": {
+        "kind": "port",
+        "portId": "athens"
+      },
+      "ship": {
+        "typeId": "tartane",
+        "x": 2626.16,
+        "y": -4565.83,
+        "heading": 180,
+        "speedKn": 0,
+        "sails": 0,
+        "anchored": true,
+        "steer": 0,
+        "route": [],
+        "routePortId": null,
+        "aground": false,
+        "crew": 8,
+        "morale": 100,
+        "provisions": 10,
+        "provisionAcc": 0,
+        "starvingDays": 0,
+        "cargo": [],
+        "hull": 300,
+        "sailHp": 100
+      },
+      "notes": {
+        "athens": {
+          "seenAtTick": 200,
+          "goods": {
+            "grain": {
+              "buy": null,
+              "sell": 13
+            },
+            "wine": {
+              "buy": 13,
+              "sell": 11
+            },
+            "honey": {
+              "buy": 16,
+              "sell": 14
+            },
+            "cotton": {
+              "buy": null,
+              "sell": 27
+            },
+            "cedar": {
+              "buy": null,
+              "sell": 33
+            },
+            "soap": {
+              "buy": null,
+              "sell": 32
+            },
+            "copper": {
+              "buy": null,
+              "sell": 35
+            },
+            "glass": {
+              "buy": null,
+              "sell": 73
+            },
+            "carpets": {
+              "buy": null,
+              "sell": 100
+            },
+            "pepper": {
+              "buy": null,
+              "sell": 169
+            }
+          }
+        }
+      }
+    },
+    "stats": {
+      "voyages": [],
+      "totalProfit": 0,
+      "tradesCount": 0
+    }
+  }
+}
