@@ -213,6 +213,19 @@ export function step(
   events.push(...advanceShip(state, data));
   // 5. Provision consumption.
   events.push(...advanceProvisions(state, data));
-  // 6. Statistics and log (T-30).
+  // 6. Statistics. The event log belongs to ClientStore (T-41).
+  // Sales at a destination belong to the completed voyage until the next PortLeft.
+  const departures = events.filter((event) => event.type === 'PortLeft').length;
+  let voyageIndex = state.stats.voyages.length - departures - 1;
+  for (const event of events) {
+    if (event.type === 'PortLeft') voyageIndex += 1;
+    if (event.type === 'TradeExecuted') state.stats.tradesCount += 1;
+    if (event.type === 'TradeProfit') {
+      state.stats.totalProfit += event.profit;
+      const voyage = state.stats.voyages[voyageIndex];
+      if (voyage?.endTick !== null && voyage?.toPortId === event.portId)
+        voyage.profit += event.profit;
+    }
+  }
   return events;
 }
