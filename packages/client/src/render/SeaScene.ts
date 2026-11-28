@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { asset } from '../assets/manifest';
 import { t } from '../i18n/t';
 import { MapLand } from './MapLand';
+import type { ClientStore } from '../store/ClientStore';
 
 const bboxSchema = z.tuple([z.number(), z.number(), z.number(), z.number()]);
 const coastSchema = z.object({
@@ -41,6 +42,10 @@ const DEG_TO_RAD = Math.PI / 180;
 const WATER = 0x97b4ae;
 const INK = 0x675c46;
 const MAP_PADDING_KM = 2000;
+const MAX_PIXELS_PER_KM = 4;
+const ZOOM_SENSITIVITY = 0.0015;
+const ZOOM_SETTLE_MS = 120;
+const DRAG_THRESHOLD_PX = 6;
 
 function project(lon: number, lat: number): { x: number; y: number } {
   const phi = lat * DEG_TO_RAD;
@@ -59,8 +64,22 @@ export class SeaScene extends Phaser.Scene {
     y: number;
   }[] = [];
   private pixelRatio = 1;
+  private bounds: [number, number, number, number] = [0, 0, 0, 0];
+  private minZoom = 1;
+  private cameraReady = false;
+  private targetZoom = 1;
+  private following = true;
+  private fallbackShip = { x: 0, y: 0 };
+  private drag: { id: number; x: number; y: number; moved: boolean } | null =
+    null;
+  private zoomAnchor: {
+    x: number;
+    y: number;
+    worldX: number;
+    worldY: number;
+  } | null = null;
 
-  constructor() {
+  constructor(private readonly store: ClientStore) {
     super('SeaScene');
   }
 
@@ -71,6 +90,10 @@ export class SeaScene extends Phaser.Scene {
     const [minX, minY, maxX, maxY] = coast.bbox;
     const width = maxX - minX;
     const height = maxY - minY;
+    this.bounds = coast.bbox;
+    const startingPort = ports.find((port) => port.id === 'athens') ?? ports[0];
+    if (startingPort)
+      this.fallbackShip = project(startingPort.lon, startingPort.lat);
 
     this.cameras.main.setBackgroundColor(WATER);
     this.add
@@ -132,21 +155,61 @@ export class SeaScene extends Phaser.Scene {
 
     this.pixelRatio =
       this.game.canvas.width / this.game.canvas.clientWidth || 1;
-    const fit = () => this.fitMap(coast.bbox);
-    fit();
-    this.scale.on(Phaser.Scale.Events.RESIZE, fit);
+    const resize = () => this.resizeCamera();
+    resize();
+    this.scale.on(Phaser.Scale.Events.RESIZE, resize);
+
+    this.input.on('pointerdown', this.onPointerDown, this);
+    this.input.on('pointermove', this.onPointerMove, this);
+    this.input.on('pointerup', this.onPointerUp, this);
+    this.input.on('wheel', this.onWheel, this);
+    this.input.keyboard?.on('keydown-SPACE', this.returnToShip, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.scale.off(Phaser.Scale.Events.RESIZE, fit);
+      this.scale.off(Phaser.Scale.Events.RESIZE, resize);
+      this.input.off('pointerdown', this.onPointerDown, this);
+      this.input.off('pointermove', this.onPointerMove, this);
+      this.input.off('pointerup', this.onPointerUp, this);
+      this.input.off('wheel', this.onWheel, this);
+      this.input.keyboard?.off('keydown-SPACE', this.returnToShip, this);
       this.land?.destroy();
       this.land = undefined;
       this.markers = [];
     });
   }
 
-  update(): void {
+  update(_time: number, delta: number): void {
     const camera = this.cameras.main;
     this.pixelRatio =
       this.game.canvas.width / this.game.canvas.clientWidth || 1;
+    if (Math.abs(camera.zoom - this.targetZoom) > 0.0001) {
+      const anchor = this.zoomAnchor;
+      const progress = 1 - Math.exp(-delta / ZOOM_SETTLE_MS);
+      const nextZoom = Phaser.Math.Linear(
+        camera.zoom,
+        this.targetZoom,
+        progress,
+      );
+      camera.setZoom(
+        Math.abs(nextZoom - this.targetZoom) < 0.001
+          ? this.targetZoom
+          : nextZoom,
+      );
+      if (anchor) {
+        camera.setScroll(
+          anchor.worldX -
+            camera.width / 2 -
+            (anchor.x - camera.width / 2) / camera.zoom,
+          anchor.worldY -
+            camera.height / 2 -
+            (anchor.y - camera.height / 2) / camera.zoom,
+        );
+      }
+    }
+    if (this.following) {
+      const ship = this.shipPosition();
+      camera.centerOn(ship.x, ship.y);
+    }
+    this.clampCamera();
     this.land?.update(camera, this.pixelRatio);
     const scale = this.pixelRatio / camera.zoom;
     for (const marker of this.markers) {
@@ -157,17 +220,118 @@ export class SeaScene extends Phaser.Scene {
     }
   }
 
-  private fitMap([minX, minY, maxX, maxY]: [
-    number,
-    number,
-    number,
-    number,
-  ]): void {
+  /** Centers the camera on the latest ship position and resumes following it. */
+  returnToShip(): void {
+    this.following = true;
+    this.drag = null;
+    this.zoomAnchor = null;
+    const ship = this.shipPosition();
+    this.cameras.main.centerOn(ship.x, ship.y);
+    this.clampCamera();
+  }
+
+  private shipPosition(): { x: number; y: number } {
+    return this.store.snapshot.value?.state.player.ship ?? this.fallbackShip;
+  }
+
+  private resizeCamera(): void {
     const camera = this.cameras.main;
-    camera.setZoom(
-      Math.min(camera.width / (maxX - minX), camera.height / (maxY - minY)) *
-        0.98,
+    const [minX, minY, maxX, maxY] = this.bounds;
+    this.minZoom = Math.min(
+      camera.width / (maxX - minX),
+      camera.height / (maxY - minY),
     );
-    camera.centerOn((minX + maxX) / 2, (minY + maxY) / 2);
+    const maxZoom = Math.max(this.minZoom, MAX_PIXELS_PER_KM);
+    this.targetZoom = Phaser.Math.Clamp(
+      this.cameraReady ? this.targetZoom : this.minZoom,
+      this.minZoom,
+      maxZoom,
+    );
+    camera.setZoom(Phaser.Math.Clamp(camera.zoom, this.minZoom, maxZoom));
+    this.cameraReady = true;
+    if (this.following) this.returnToShip();
+    else this.clampCamera();
+  }
+
+  private clampCamera(): void {
+    const camera = this.cameras.main;
+    const [minX, minY, maxX, maxY] = this.bounds;
+    const halfWidth = camera.width / 2;
+    const halfHeight = camera.height / 2;
+    const halfWorldWidth = halfWidth / camera.zoom;
+    const halfWorldHeight = halfHeight / camera.zoom;
+    const centerX =
+      halfWorldWidth * 2 >= maxX - minX
+        ? (minX + maxX) / 2
+        : Phaser.Math.Clamp(
+            camera.scrollX + halfWidth,
+            minX + halfWorldWidth,
+            maxX - halfWorldWidth,
+          );
+    const centerY =
+      halfWorldHeight * 2 >= maxY - minY
+        ? (minY + maxY) / 2
+        : Phaser.Math.Clamp(
+            camera.scrollY + halfHeight,
+            minY + halfWorldHeight,
+            maxY - halfWorldHeight,
+          );
+    camera.setScroll(centerX - halfWidth, centerY - halfHeight);
+  }
+
+  private onPointerDown(pointer: Phaser.Input.Pointer): void {
+    this.drag = { id: pointer.id, x: pointer.x, y: pointer.y, moved: false };
+  }
+
+  private onPointerMove(pointer: Phaser.Input.Pointer): void {
+    const drag = this.drag;
+    if (!drag || drag.id !== pointer.id || !pointer.isDown) return;
+    const dx = pointer.x - drag.x;
+    const dy = pointer.y - drag.y;
+    if (
+      !drag.moved &&
+      Math.hypot(pointer.x - pointer.downX, pointer.y - pointer.downY) >
+        DRAG_THRESHOLD_PX * this.pixelRatio
+    ) {
+      drag.moved = true;
+      this.following = false;
+      this.zoomAnchor = null;
+    }
+    if (drag.moved) {
+      const camera = this.cameras.main;
+      camera.setScroll(
+        camera.scrollX - dx / camera.zoom,
+        camera.scrollY - dy / camera.zoom,
+      );
+      this.clampCamera();
+    }
+    drag.x = pointer.x;
+    drag.y = pointer.y;
+  }
+
+  private onPointerUp(pointer: Phaser.Input.Pointer): void {
+    if (this.drag?.id === pointer.id) this.drag = null;
+  }
+
+  private onWheel(
+    pointer: Phaser.Input.Pointer,
+    _objects: Phaser.GameObjects.GameObject[],
+    _deltaX: number,
+    deltaY: number,
+  ): void {
+    this.following = false;
+    const maxZoom = Math.max(this.minZoom, MAX_PIXELS_PER_KM);
+    this.targetZoom = Phaser.Math.Clamp(
+      this.targetZoom * Math.exp(-deltaY * ZOOM_SENSITIVITY),
+      this.minZoom,
+      maxZoom,
+    );
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    this.zoomAnchor = {
+      x: pointer.x,
+      y: pointer.y,
+      worldX: world.x,
+      worldY: world.y,
+    };
   }
 }

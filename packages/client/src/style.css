@@ -38,3 +38,19 @@ body {
   pointer-events: auto;
   padding: 1rem 1.5rem;
 }
+
+.return-to-ship {
+  position: absolute;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  pointer-events: auto;
+  padding: 0.6rem 1rem;
+  border: 1px solid #675c46;
+  border-radius: 0.4rem;
+  background: #efe0b7;
+  color: #382e25;
+  font:
+    700 1rem 'PT Sans',
+    sans-serif;
+  cursor: pointer;
+}
