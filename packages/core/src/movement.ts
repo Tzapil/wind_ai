@@ -5,6 +5,7 @@ import type { GameData, GameEvent, ShipState, WorldState } from './types.js';
 import { realDistance, scaleAt, type MapPoint } from './util/geo.js';
 import { angleDifference, normalizeAngle } from './util/math.js';
 import { pointOfSailMultiplier, windAt } from './wind.js';
+import { resolveDesertion } from './provisions.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
@@ -134,7 +135,7 @@ function consumeWaypoint(ship: ShipState, balance: Balance): boolean {
   return false;
 }
 
-function enterPort(state: WorldState, data: GameData): GameEvent | null {
+function enterPort(state: WorldState, data: GameData): GameEvent[] | null {
   const ship = state.player.ship;
   if (!ship.routePortId) return null;
   const port = data.ports.find((item) => item.id === ship.routePortId);
@@ -155,20 +156,21 @@ function enterPort(state: WorldState, data: GameData): GameEvent | null {
   ship.routeLegStart = null;
   ship.tackSide = 0;
   ship.aground = false;
-  ship.morale = 100;
+  const desertion = resolveDesertion(state, data);
+  ship.morale = data.balance.startMorale;
   const voyage = state.stats.voyages.at(-1);
   if (voyage && voyage.endTick === null) {
     voyage.toPortId = port.id;
     voyage.endTick = state.tick;
   }
-  return { type: 'PortEntered', portId: port.id };
+  return [...desertion, { type: 'PortEntered', portId: port.id }];
 }
 
 /** Advances heading, inertia, position, grounding, and route progress for one sea tick. */
 export function advanceShip(state: WorldState, data: GameData): GameEvent[] {
   if (state.player.location.kind !== 'sea') return [];
   const entered = enterPort(state, data);
-  if (entered) return [entered];
+  if (entered) return entered;
   const ship = state.player.ship;
   const def = data.ships.find((item) => item.id === ship.typeId);
   if (!def) throw new RangeError(`Unknown ship type: ${ship.typeId}`);
@@ -231,7 +233,7 @@ export function advanceShip(state: WorldState, data: GameData): GameEvent[] {
   ship.y = next.y;
   ship.aground = false;
   const enteredAfterMove = enterPort(state, data);
-  if (enteredAfterMove) return [...events, enteredAfterMove];
+  if (enteredAfterMove) return [...events, ...enteredAfterMove];
   if (consumeWaypoint(ship, data.balance)) events.push({ type: 'Arrived' });
   return events;
 }

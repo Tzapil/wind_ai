@@ -10,6 +10,11 @@ import { TICKS_PER_DAY, gameTimeOf } from './time.js';
 import { advanceWind, changeDailyWind } from './wind.js';
 import { findRoute } from './nav/pathfinding.js';
 import { advanceShip } from './movement.js';
+import {
+  advanceProvisions,
+  advanceStarvation,
+  applyPortCommand,
+} from './provisions.js';
 
 const id = z.string().min(1);
 const qty = z.number().int().positive();
@@ -154,6 +159,11 @@ function applyCommand(
       });
       return { type: 'PortLeft', portId };
     }
+    case 'HireCrew':
+    case 'DismissCrew':
+    case 'BuyProvisions':
+    case 'SellProvisions':
+      return applyPortCommand(state, command, data);
     case 'DevTeleport':
       if (!data.ports.some((port) => port.id === command.portId))
         return rejection(command, 'unknown_port');
@@ -185,18 +195,20 @@ export function step(
     const event = applyCommand(state, command, data);
     if (event) events.push(event);
   }
-  // 2. Time and daily systems (provisions and market follow later).
+  // 2. Time and daily systems (market follows later).
   state.tick += 1;
   if (state.tick % TICKS_PER_DAY === 0) {
     const day = gameTimeOf(state.tick).day;
     events.push({ type: 'DayStarted', day });
+    advanceStarvation(state, data);
     changeDailyWind(state, data, day);
   }
   // 3. Wind transitions.
   events.push(...advanceWind(state));
   // 4. Navigation.
   events.push(...advanceShip(state, data));
-  // 5. Provision consumption (T-26).
+  // 5. Provision consumption.
+  events.push(...advanceProvisions(state, data));
   // 6. Statistics and log (T-30).
   return events;
 }

@@ -52,7 +52,7 @@ export function createWorld(
   }
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     seed: opts.seed,
     tick: START_TICK,
     rng,
@@ -80,6 +80,7 @@ export function createWorld(
         morale: data.balance.startMorale,
         provisions: data.balance.startProvisions,
         provisionAcc: 0,
+        provisionsExhausted: false,
         starvingDays: 0,
         cargo: [],
         hull: ship.hull,
