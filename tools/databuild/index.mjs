@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, access } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, access, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 import process from 'node:process';
@@ -7,10 +7,49 @@ import {
   PortDefSchema,
   WindDefSchema,
 } from '../../packages/core/src/data/schemas.ts';
+import { AssetManifestSchema } from '../../packages/client/src/assets/manifest.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const dataDir = resolve(root, 'data');
 const outputDir = resolve(root, 'packages/client/public/data');
+const assetDir = resolve(root, 'packages/client/public/assets');
+
+async function validateAssets(source) {
+  const manifest = check(AssetManifestSchema, await readJson(resolve(assetDir, 'manifest.json')), 'assets/manifest.json');
+  const required = [
+    'ship.tartana.top', 'port.marker', 'ui.anchor.icon', 'ui.frame.panel',
+    'ui.frame.button', 'map.paper.texture', 'ui.missing.icon',
+    ...source.goods.map((good) => `good.${good.id}.icon`),
+    ...source.ports.map((port) => `port.${port.id}.bg`),
+  ];
+  const sourceFiles = await readdir(resolve(root, 'packages/client/src'), { recursive: true });
+  for (const file of sourceFiles.filter((name) => /\.(ts|tsx)$/.test(name))) {
+    const code = await readFile(resolve(root, 'packages/client/src', file), 'utf8');
+    for (const match of code.matchAll(/\basset\s*\(\s*['"]([a-z0-9.]+)['"]\s*\)/g)) required.push(match[1]);
+  }
+  function collectDataKeys(value) {
+    if (Array.isArray(value)) {
+      for (const item of value) collectDataKeys(item);
+    } else if (value && typeof value === 'object') {
+      for (const [name, nested] of Object.entries(value)) {
+        if ((name === 'asset' || name === 'assetKey') && typeof nested === 'string') required.push(nested);
+        else collectDataKeys(nested);
+      }
+    }
+  }
+  collectDataKeys(source);
+  for (const key of new Set(required)) {
+    if (!manifest[key]) throw new Error(`assets/manifest.json: missing referenced key ${key}`);
+  }
+  for (const [key, entry] of Object.entries(manifest)) {
+    let bytes;
+    try { bytes = await readFile(resolve(assetDir, entry.file)); }
+    catch { throw new Error(`assets/manifest.json: missing file for ${key}: ${entry.file}`); }
+    if (bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' || bytes.readUInt32BE(16) !== entry.width || bytes.readUInt32BE(20) !== entry.height) {
+      throw new Error(`assets/manifest.json: PNG size mismatch for ${key}`);
+    }
+  }
+}
 
 async function readJson(path) {
   let raw;
@@ -99,6 +138,7 @@ async function build() {
     ),
   );
   const source = check(SourceGameDataSchema, raw, 'data');
+  await validateAssets(source);
 
   const [goodNames, portNames] = await Promise.all([
     readJson(resolve(root, 'packages/client/locales/ru/goods.json')),

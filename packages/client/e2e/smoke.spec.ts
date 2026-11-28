@@ -2,6 +2,19 @@ import { expect, test } from '@playwright/test';
 
 test.use({ deviceScaleFactor: 2 });
 
+test('loads manifest textures and all sail frames before the sea scene starts', async ({ page }) => {
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => {
+    const game = (window as typeof window & { poputnogo: { game: import('phaser').Game } }).poputnogo.game;
+    return game.scene.isActive('SeaScene') && game.textures.exists('ship.tartana.top');
+  })).toBe(true);
+  const frameNames = await page.evaluate(() => {
+    const game = (window as typeof window & { poputnogo: { game: import('phaser').Game } }).poputnogo.game;
+    return game.textures.get('ship.tartana.top').getFrameNames();
+  });
+  expect(frameNames).toEqual(['0', '1', '2']);
+});
+
 test('shows a fullscreen canvas and localized placeholder', async ({
   page,
 }) => {
