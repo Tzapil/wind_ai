@@ -1,6 +1,7 @@
 import type { GameData, WorldState } from './types.js';
 import { int, seedStream, uniform } from './util/rng.js';
 import { START_TICK } from './time.js';
+import { recordPriceNote } from './market.js';
 
 /** Creates the initial, serializable world from static data and a seed. */
 export function createWorld(
@@ -51,7 +52,7 @@ export function createWorld(
     ports[port.id] = { market };
   }
 
-  return {
+  const state: WorldState = {
     schemaVersion: 3,
     seed: opts.seed,
     tick: START_TICK,
@@ -91,4 +92,6 @@ export function createWorld(
     goals: { pinnaceSavingsReached: false },
     stats: { voyages: [], totalProfit: 0, tradesCount: 0 },
   };
+  recordPriceNote(state, data, startPort.id);
+  return state;
 }

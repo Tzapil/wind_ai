@@ -6,6 +6,7 @@ import { realDistance, scaleAt, type MapPoint } from './util/geo.js';
 import { angleDifference, normalizeAngle } from './util/math.js';
 import { pointOfSailMultiplier, windAt } from './wind.js';
 import { resolveDesertion } from './provisions.js';
+import { recordPriceNote } from './market.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
@@ -163,6 +164,7 @@ function enterPort(state: WorldState, data: GameData): GameEvent[] | null {
     voyage.toPortId = port.id;
     voyage.endTick = state.tick;
   }
+  recordPriceNote(state, data, port.id);
   return [...desertion, { type: 'PortEntered', portId: port.id }];
 }
 

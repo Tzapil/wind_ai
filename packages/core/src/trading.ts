@@ -1,4 +1,4 @@
-import { quoteTrade } from './market.js';
+import { quoteTrade, recordPriceNote } from './market.js';
 import type { Command, GameData, GameEvent, WorldState } from './types.js';
 
 type TradeCommand = Extract<Command, { type: 'BuyGoods' | 'SellGoods' }>;
@@ -90,6 +90,7 @@ export function applyTrade(
     }
   }
   market.stock = quote.stockAfter;
+  recordPriceNote(state, data, portId);
   events.unshift({
     type: 'TradeExecuted',
     portId,
