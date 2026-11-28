@@ -1,5 +1,6 @@
 import type {
   GameData,
+  PriceNote,
   QuoteRequest,
   RejectReason,
   TradeQuote,
@@ -34,6 +35,31 @@ export function unitPrice(
     1,
     Math.min(Math.round(price * data.balance.sellFactor), buy - 1),
   );
+}
+
+/** Records the current unit prices of every good seen at a port. */
+export function recordPriceNote(
+  state: WorldState,
+  data: GameData,
+  portId: string,
+): void {
+  const port = data.ports.find((item) => item.id === portId);
+  const portState = state.ports[portId];
+  if (!port || !portState) throw new RangeError(`Unknown port: ${portId}`);
+  const goods: PriceNote['goods'] = {};
+  for (const good of data.goods) {
+    const market = portState.market[good.id];
+    const entry = port.market[good.id];
+    if (!market || !entry)
+      throw new RangeError(`Missing market state: ${portId}/${good.id}`);
+    goods[good.id] = {
+      buy: entry.sells
+        ? unitPrice(data, portId, good.id, market.stock, 'buy')
+        : null,
+      sell: unitPrice(data, portId, good.id, market.stock, 'sell'),
+    };
+  }
+  state.player.notes[portId] = { seenAtTick: state.tick, goods };
 }
 
 /** Quotes a trade without changing the world or its random streams. */
