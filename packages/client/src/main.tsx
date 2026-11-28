@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { App } from './ui/App';
 import { t } from './i18n/t';
 import { createGame } from './render/createGame';
+import { SeaScene } from './render/SeaScene';
 import { BrowserSaves } from './store/BrowserSaves';
 import { ClientStore } from './store/ClientStore';
 import './style.css';
@@ -17,7 +18,7 @@ document.title = t('ui.title');
 
 const store = new ClientStore();
 const saves = new BrowserSaves(store);
-const game = createGame(gameRoot);
+const game = createGame(gameRoot, store);
 void saves.refreshSlots().catch(() => {
   saves.error.value = t('ui.save.loadError');
 });
@@ -25,4 +26,11 @@ if (import.meta.env.DEV) {
   Object.assign(window, { poputnogo: { store, saves, game } });
 }
 
-render(<App />, uiRoot);
+render(
+  <App
+    onReturnToShip={() =>
+      (game.scene.getScene('SeaScene') as SeaScene).returnToShip()
+    }
+  />,
+  uiRoot,
+);

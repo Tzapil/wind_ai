@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { BootScene } from './BootScene';
 import { SeaScene } from './SeaScene';
+import type { ClientStore } from '../store/ClientStore';
 
 function pixelSize(root: HTMLElement): {
   width: number;
@@ -15,7 +16,7 @@ function pixelSize(root: HTMLElement): {
   };
 }
 
-export function createGame(root: HTMLElement): Phaser.Game {
+export function createGame(root: HTMLElement, store: ClientStore): Phaser.Game {
   const initial = pixelSize(root);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
@@ -27,7 +28,7 @@ export function createGame(root: HTMLElement): Phaser.Game {
       height: initial.height,
       zoom: 1 / initial.ratio,
     },
-    scene: [BootScene, SeaScene],
+    scene: [BootScene, new SeaScene(store)],
   });
 
   const resize = () => {
