@@ -68,10 +68,12 @@ describe('ship movement', () => {
     const {
       routeLegStart: _start,
       tackSide: _side,
+      provisionsExhausted: _exhausted,
       ...oldShip
     } = current.player.ship;
     expect(_start).toBeNull();
     expect(_side).toBe(0);
+    expect(_exhausted).toBe(false);
     const legacy: LegacyWorldState = {
       ...current,
       schemaVersion: 1,
@@ -81,12 +83,13 @@ describe('ship movement', () => {
       },
     };
     const upgraded = upgradeWorldState(legacy);
-    expect(upgraded.schemaVersion).toBe(2);
+    expect(upgraded.schemaVersion).toBe(3);
     expect(upgraded.player.ship.routeLegStart).toEqual({
       x: oldShip.x,
       y: oldShip.y,
     });
     expect(upgraded.player.ship.tackSide).toBe(0);
+    expect(upgraded.player.ship.provisionsExhausted).toBe(false);
     expect('routeLegStart' in legacy.player.ship).toBe(false);
   });
   it('matches every speed factor in combinations of sails, wind, crew, load, and hunger', () => {

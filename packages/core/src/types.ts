@@ -30,7 +30,7 @@ export interface GameData {
 }
 
 export interface WorldState {
-  schemaVersion: 2;
+  schemaVersion: 3;
   seed: number;
   tick: number;
   rng: { wind: RngState; market: RngState; misc: RngState };
@@ -85,6 +85,7 @@ export interface ShipState {
   morale: number;
   provisions: number;
   provisionAcc: number;
+  provisionsExhausted: boolean;
   starvingDays: number;
   cargo: CargoLot[];
   hull: number;
