@@ -11,6 +11,7 @@ import { advanceWind, changeDailyWind } from './wind.js';
 import { findRoute } from './nav/pathfinding.js';
 import { advanceShip } from './movement.js';
 import { advanceMarkets } from './market.js';
+import { applyTrade } from './trading.js';
 import {
   advanceProvisions,
   advanceStarvation,
@@ -63,7 +64,7 @@ function applyCommand(
   state: WorldState,
   command: Command,
   data: GameData,
-): GameEvent | undefined {
+): GameEvent | GameEvent[] | undefined {
   if (!commandSchema.safeParse(command).success) {
     if (
       ('qty' in command && !qty.safeParse(command.qty).success) ||
@@ -173,7 +174,7 @@ function applyCommand(
     case 'SellGoods':
       if (!data.goods.some((good) => good.id === command.goodId))
         return rejection(command, 'unknown_good');
-      break;
+      return applyTrade(state, command, data);
     case 'DevSetWind':
     case 'DevAddSilver':
       break;
@@ -194,7 +195,8 @@ export function step(
   // 1. Commands, including validation and rejection.
   for (const command of commands) {
     const event = applyCommand(state, command, data);
-    if (event) events.push(event);
+    if (Array.isArray(event)) events.push(...event);
+    else if (event) events.push(event);
   }
   // 2. Time and daily systems.
   state.tick += 1;
