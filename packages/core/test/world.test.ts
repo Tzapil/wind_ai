@@ -74,7 +74,7 @@ describe('simulation scaffold', () => {
     const athens = data.ports.find(
       (port) => port.id === data.balance.startPortId,
     )!;
-    expect(world.schemaVersion).toBe(1);
+    expect(world.schemaVersion).toBe(2);
     expect(world.tick).toBe(200);
     expect(world.player).toMatchObject({
       name: 'Captain',
@@ -125,13 +125,18 @@ describe('simulation scaffold', () => {
       },
       {
         type: 'CommandRejected',
+        command: 'SetSails',
+        reason: 'in_port',
+      },
+      {
+        type: 'CommandRejected',
         command: 'DevAddSilver',
         reason: 'dev_disabled',
       },
     ]);
     expect(world.tick).toBe(201);
     expect(world.player.silver).toBe(initialSilver);
-    expect(world.player.ship.sails).toBe(1);
+    expect(world.player.ship.sails).toBe(0);
     expect(step(world, [], data)).toEqual([]);
     expect(world.tick).toBe(202);
   });

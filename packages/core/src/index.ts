@@ -9,5 +9,7 @@ export * from './util/math.js';
 export * from './util/rng.js';
 export { hashState } from './util/hash.js';
 export { createWorld } from './world.js';
+export { upgradeWorldState } from './migration.js';
+export type { LegacyWorldState } from './migration.js';
 export { step } from './step.js';
 export { windAt, pointOfSailMultiplier } from './wind.js';

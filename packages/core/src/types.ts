@@ -30,7 +30,7 @@ export interface GameData {
 }
 
 export interface WorldState {
-  schemaVersion: 1;
+  schemaVersion: 2;
   seed: number;
   tick: number;
   rng: { wind: RngState; market: RngState; misc: RngState };
@@ -78,6 +78,8 @@ export interface ShipState {
   steer: -1 | 0 | 1;
   route: { x: number; y: number }[];
   routePortId: PortId | null;
+  routeLegStart: { x: number; y: number } | null;
+  tackSide: -1 | 0 | 1;
   aground: boolean;
   crew: number;
   morale: number;
