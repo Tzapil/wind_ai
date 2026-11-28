@@ -1,0 +1,217 @@
+{
+  "good.carpets.icon": {
+    "file": "good-carpets-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.cedar.icon": {
+    "file": "good-cedar-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.copper.icon": {
+    "file": "good-copper-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.cotton.icon": {
+    "file": "good-cotton-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.glass.icon": {
+    "file": "good-glass-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.grain.icon": {
+    "file": "good-grain-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.honey.icon": {
+    "file": "good-honey-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.pepper.icon": {
+    "file": "good-pepper-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.soap.icon": {
+    "file": "good-soap-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.wine.icon": {
+    "file": "good-wine-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "map.paper.texture": {
+    "file": "map-paper-texture.png",
+    "width": 256,
+    "height": 256,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "port.alexandria.bg": {
+    "file": "port-alexandria-bg.png",
+    "width": 640,
+    "height": 360,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "port.athens.bg": {
+    "file": "port-athens-bg.png",
+    "width": 640,
+    "height": 360,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "port.beirut.bg": {
+    "file": "port-beirut-bg.png",
+    "width": 640,
+    "height": 360,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "port.istanbul.bg": {
+    "file": "port-istanbul-bg.png",
+    "width": 640,
+    "height": 360,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "port.marker": {
+    "file": "port-marker.png",
+    "width": 32,
+    "height": 40,
+    "anchor": [
+      0.5,
+      1
+    ]
+  },
+  "port.venice.bg": {
+    "file": "port-venice-bg.png",
+    "width": 640,
+    "height": 360,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "ship.tartana.top": {
+    "file": "ship-tartana-top.png",
+    "width": 192,
+    "height": 96,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": {
+      "width": 64,
+      "height": 96,
+      "count": 3
+    }
+  },
+  "ui.anchor.icon": {
+    "file": "ui-anchor-icon.png",
+    "width": 32,
+    "height": 32,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "ui.frame.button": {
+    "file": "ui-frame-button.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "nineSlice": [
+      12,
+      12,
+      12,
+      12
+    ]
+  },
+  "ui.frame.panel": {
+    "file": "ui-frame-panel.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "nineSlice": [
+      12,
+      12,
+      12,
+      12
+    ]
+  },
+  "ui.missing.icon": {
+    "file": "ui-missing-icon.png",
+    "width": 32,
+    "height": 32,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  }
+}
