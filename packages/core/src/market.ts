@@ -1,0 +1,163 @@
+import type {
+  GameData,
+  QuoteRequest,
+  RejectReason,
+  TradeQuote,
+  WorldState,
+} from './types.js';
+import { clamp } from './util/math.js';
+import { chance, uniform } from './util/rng.js';
+
+type TradeSide = QuoteRequest['side'];
+
+/** Returns the unit price for a good at a given port stock. */
+export function unitPrice(
+  data: GameData,
+  portId: string,
+  goodId: string,
+  stock: number,
+  side: TradeSide,
+): number {
+  const port = data.ports.find((item) => item.id === portId);
+  const good = data.goods.find((item) => item.id === goodId);
+  const entry = port?.market[goodId];
+  if (!port || !good || !entry)
+    throw new RangeError(`Unknown market: ${portId}/${goodId}`);
+  const deficit = clamp(
+    Math.sqrt(entry.target / Math.max(stock, 1)),
+    ...data.balance.deficitClamp,
+  );
+  const price = good.basePrice * data.balance.roleMul[entry.role] * deficit;
+  const buy = Math.max(2, Math.round(price * (1 + data.balance.duty)));
+  if (side === 'buy') return buy;
+  return Math.max(
+    1,
+    Math.min(Math.round(price * data.balance.sellFactor), buy - 1),
+  );
+}
+
+/** Quotes a trade without changing the world or its random streams. */
+export function quoteTrade(
+  state: WorldState,
+  data: GameData,
+  request: QuoteRequest,
+): TradeQuote {
+  const ship = state.player.ship;
+  const hold =
+    ship.provisions + ship.cargo.reduce((sum, lot) => sum + lot.qty, 0);
+  const port = data.ports.find((item) => item.id === request.portId);
+  const good = data.goods.find((item) => item.id === request.goodId);
+  const market = state.ports[request.portId]?.market[request.goodId];
+  const stock = market?.stock ?? 0;
+  const rejected = (reason: RejectReason): TradeQuote => ({
+    ok: false,
+    reason,
+    batches: [],
+    total: 0,
+    avgUnitPrice: 0,
+    stockAfter: stock,
+    holdAfter: hold,
+  });
+
+  if (
+    state.player.location.kind !== 'port' ||
+    state.player.location.portId !== request.portId
+  )
+    return rejected('not_in_port');
+  if (!port || !market) return rejected('unknown_port');
+  if (!good) return rejected('unknown_good');
+  if (!Number.isSafeInteger(request.qty) || request.qty <= 0)
+    return rejected('invalid_qty');
+
+  const buying = request.side === 'buy';
+  if (buying && !port.market[good.id]?.sells)
+    return rejected('good_not_sold_here');
+  if (buying && request.qty > stock) return rejected('not_enough_stock');
+  if (buying) {
+    const shipDef = data.ships.find((item) => item.id === ship.typeId);
+    if (!shipDef) throw new RangeError(`Unknown ship type: ${ship.typeId}`);
+    if (hold + request.qty * good.weight > shipDef.hold)
+      return rejected('hold_full');
+  } else if (
+    ship.cargo.reduce(
+      (sum, lot) => sum + (lot.goodId === good.id ? lot.qty : 0),
+      0,
+    ) < request.qty
+  ) {
+    return rejected('not_enough_cargo');
+  }
+
+  const batches: TradeQuote['batches'] = [];
+  let remaining = request.qty;
+  let runningStock = stock;
+  let total = 0;
+  while (remaining > 0) {
+    const quantity = Math.min(remaining, data.balance.batchSize);
+    const price = unitPrice(data, port.id, good.id, runningStock, request.side);
+    batches.push({ qty: quantity, unitPrice: price });
+    total += quantity * price;
+    runningStock += buying ? -quantity : quantity;
+    remaining -= quantity;
+  }
+  if (buying && total > state.player.silver)
+    return rejected('not_enough_silver');
+
+  const quote: TradeQuote = {
+    ok: true,
+    batches,
+    total,
+    avgUnitPrice: total / request.qty,
+    stockAfter: runningStock,
+    holdAfter: hold + (buying ? request.qty : -request.qty) * good.weight,
+  };
+  if (!buying) {
+    let quantityLeft = request.qty;
+    let cost = 0;
+    for (const lot of ship.cargo) {
+      if (lot.goodId !== good.id || quantityLeft === 0) continue;
+      const taken = Math.min(quantityLeft, lot.qty);
+      cost += Math.round((lot.totalCost * taken) / lot.qty);
+      quantityLeft -= taken;
+    }
+    quote.profit = total - cost;
+  }
+  return quote;
+}
+
+/** Applies one day's market noise, restocking, and seven-day price history. */
+export function advanceMarkets(state: WorldState, data: GameData): void {
+  const { noise, restockRate } = data.balance;
+  for (const port of data.ports) {
+    for (const good of data.goods) {
+      const market = state.ports[port.id]?.market[good.id];
+      if (!market)
+        throw new RangeError(`Missing market state: ${port.id}/${good.id}`);
+      if (chance(state.rng.market, noise.chance)) {
+        market.stock = Math.max(
+          0,
+          market.stock +
+            Math.round(
+              market.target *
+                uniform(state.rng.market, -noise.amplitude, noise.amplitude),
+            ),
+        );
+      }
+      if (chance(state.rng.market, noise.shockChance)) {
+        const range = chance(state.rng.market, 0.5)
+          ? noise.shockLow
+          : noise.shockHigh;
+        market.stock = Math.round(
+          market.stock * uniform(state.rng.market, ...range),
+        );
+      }
+      const difference = market.target - market.stock;
+      const adjustment =
+        Math.trunc(difference * restockRate) || Math.sign(difference);
+      market.stock += adjustment;
+      market.history.push(
+        unitPrice(data, port.id, good.id, market.stock, 'sell'),
+      );
+      if (market.history.length > 7) market.history.shift();
+    }
+  }
+}

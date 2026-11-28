@@ -10,6 +10,7 @@ import { TICKS_PER_DAY, gameTimeOf } from './time.js';
 import { advanceWind, changeDailyWind } from './wind.js';
 import { findRoute } from './nav/pathfinding.js';
 import { advanceShip } from './movement.js';
+import { advanceMarkets } from './market.js';
 import {
   advanceProvisions,
   advanceStarvation,
@@ -195,11 +196,12 @@ export function step(
     const event = applyCommand(state, command, data);
     if (event) events.push(event);
   }
-  // 2. Time and daily systems (market follows later).
+  // 2. Time and daily systems.
   state.tick += 1;
   if (state.tick % TICKS_PER_DAY === 0) {
     const day = gameTimeOf(state.tick).day;
     events.push({ type: 'DayStarted', day });
+    advanceMarkets(state, data);
     advanceStarvation(state, data);
     changeDailyWind(state, data, day);
   }
