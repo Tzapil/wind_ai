@@ -13,4 +13,5 @@ export { upgradeWorldState } from './migration.js';
 export type { LegacyWorldState, PreviousWorldState } from './migration.js';
 export { step } from './step.js';
 export { provisionDays } from './provisions.js';
+export { unitPrice, quoteTrade } from './market.js';
 export { windAt, pointOfSailMultiplier } from './wind.js';
