@@ -126,6 +126,34 @@ function applyCommand(
         return rejection(command, 'in_port');
       ship.anchored = !ship.anchored;
       return;
+    case 'LeavePort': {
+      if (state.player.location.kind !== 'port')
+        return rejection(command, 'not_in_port');
+      const portId = state.player.location.portId;
+      const port = data.ports.find((item) => item.id === portId);
+      if (!port) return rejection(command, 'unknown_port');
+      state.player.location = { kind: 'sea' };
+      ship.x = port.anchorage.x;
+      ship.y = port.anchorage.y;
+      ship.heading = port.exitHeading;
+      ship.speedKn = 0;
+      ship.sails = 0;
+      ship.anchored = false;
+      ship.steer = 0;
+      ship.route = [];
+      ship.routePortId = null;
+      ship.routeLegStart = null;
+      ship.tackSide = 0;
+      ship.aground = false;
+      state.stats.voyages.push({
+        fromPortId: portId,
+        toPortId: null,
+        startTick: state.tick,
+        endTick: null,
+        profit: 0,
+      });
+      return { type: 'PortLeft', portId };
+    }
     case 'DevTeleport':
       if (!data.ports.some((port) => port.id === command.portId))
         return rejection(command, 'unknown_port');

@@ -278,7 +278,7 @@ describe('ship movement', () => {
       }
       previousSide = ship.tackSide;
       expect(isWater(realGrid, ship.x, ship.y)).toBe(true);
-      if (events.some((event) => event.type === 'Arrived')) {
+      if (events.some((event) => event.type === 'PortEntered')) {
         arrived = true;
         break;
       }
