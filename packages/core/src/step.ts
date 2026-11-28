@@ -20,7 +20,8 @@ import {
 
 const id = z.string().min(1);
 const qty = z.number().int().positive();
-const commandSchema = z.discriminatedUnion('type', [
+/** Validates commands crossing the worker message boundary. */
+export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('SetCourseToPoint'),
     x: z.number().finite(),
