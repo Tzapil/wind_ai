@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import type { Command, GameEvent } from '@poputnogo-vetra/core';
+import type { Command, GameEvent, SaveFile } from '@poputnogo-vetra/core';
 import type {
   DataUrls,
   WorkerRequest,
@@ -28,10 +28,19 @@ export class ClientStore {
   readonly events = signal<readonly GameEvent[]>([]);
   readonly timeScale = signal<TimeScale>(1);
   readonly paused = signal(false);
+  readonly error = signal<string | null>(null);
 
   private ready = false;
   private pendingStart: StartRequest | null = null;
   private readonly worker: Worker;
+  private readonly saveQueue: {
+    resolve: (save: SaveFile) => void;
+    reject: (error: Error) => void;
+  }[] = [];
+  private pendingLoad: {
+    resolve: () => void;
+    reject: (error: Error) => void;
+  } | null = null;
 
   constructor(worker?: Worker) {
     this.worker =
@@ -55,6 +64,23 @@ export class ClientStore {
     this.start({ type: 'load', save });
   }
 
+  /** Resolves after a loaded world produces its first snapshot. */
+  loadSave(save: unknown): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.pendingLoad?.reject(new Error('Load replaced'));
+      this.pendingLoad = { resolve, reject };
+      this.load(save);
+    });
+  }
+
+  /** Requests an authoritative save from the worker. Requests are serialized. */
+  requestSave(): Promise<SaveFile> {
+    return new Promise((resolve, reject) => {
+      this.saveQueue.push({ resolve, reject });
+      if (this.saveQueue.length === 1) this.post({ type: 'requestSave' });
+    });
+  }
+
   /** Sends a simulation command to the worker. */
   dispatch(command: Command): void {
     this.post({ type: 'cmd', command });
@@ -76,6 +102,10 @@ export class ClientStore {
 
   /** Releases the worker when its owning client is torn down. */
   dispose(): void {
+    const error = new Error('Client store disposed');
+    this.pendingLoad?.reject(error);
+    this.pendingLoad = null;
+    for (const request of this.saveQueue.splice(0)) request.reject(error);
     this.worker.onmessage = null;
     this.worker.terminate();
   }
@@ -86,6 +116,7 @@ export class ClientStore {
     this.events.value = [];
     this.timeScale.value = 1;
     this.paused.value = false;
+    this.error.value = null;
     if (this.ready) this.post(request);
     else this.pendingStart = request;
   }
@@ -108,9 +139,19 @@ export class ClientStore {
           );
         if (message.state.player.location.kind === 'port')
           this.timeScale.value = 1;
+        this.pendingLoad?.resolve();
+        this.pendingLoad = null;
         break;
       case 'saveData':
+        this.saveQueue.shift()?.resolve(message.save);
+        if (this.saveQueue.length > 0) this.post({ type: 'requestSave' });
+        break;
       case 'error':
+        this.error.value = message.message;
+        this.pendingLoad?.reject(new Error(message.message));
+        this.pendingLoad = null;
+        this.saveQueue.shift()?.reject(new Error(message.message));
+        if (this.saveQueue.length > 0) this.post({ type: 'requestSave' });
         break;
     }
   }
