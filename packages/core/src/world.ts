@@ -52,7 +52,7 @@ export function createWorld(
   }
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     seed: opts.seed,
     tick: START_TICK,
     rng,
@@ -73,6 +73,8 @@ export function createWorld(
         steer: 0,
         route: [],
         routePortId: null,
+        routeLegStart: null,
+        tackSide: 0,
         aground: false,
         crew: data.balance.startCrew,
         morale: data.balance.startMorale,

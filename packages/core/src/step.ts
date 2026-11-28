@@ -9,6 +9,7 @@ import type {
 import { TICKS_PER_DAY, gameTimeOf } from './time.js';
 import { advanceWind, changeDailyWind } from './wind.js';
 import { findRoute } from './nav/pathfinding.js';
+import { advanceShip } from './movement.js';
 
 const id = z.string().min(1);
 const qty = z.number().int().positive();
@@ -88,6 +89,8 @@ function applyCommand(
       if (!route) return { type: 'CourseUnreachable' };
       ship.route = route.waypoints;
       ship.routePortId = port?.id ?? null;
+      ship.routeLegStart = { x: ship.x, y: ship.y };
+      ship.tackSide = 0;
       return {
         type: 'CourseSet',
         waypoints: route.waypoints.length,
@@ -95,16 +98,32 @@ function applyCommand(
       };
     }
     case 'ClearCourse':
+      if (state.player.location.kind === 'port')
+        return rejection(command, 'in_port');
       ship.route = [];
       ship.routePortId = null;
+      ship.routeLegStart = null;
+      ship.tackSide = 0;
       return;
     case 'SetSails':
+      if (state.player.location.kind === 'port')
+        return rejection(command, 'in_port');
       ship.sails = command.level;
       return;
     case 'Steer':
+      if (state.player.location.kind === 'port')
+        return rejection(command, 'in_port');
       ship.steer = command.dir;
+      if (command.dir !== 0) {
+        ship.route = [];
+        ship.routePortId = null;
+        ship.routeLegStart = null;
+        ship.tackSide = 0;
+      }
       return;
     case 'ToggleAnchor':
+      if (state.player.location.kind === 'port')
+        return rejection(command, 'in_port');
       ship.anchored = !ship.anchored;
       return;
     case 'DevTeleport':
@@ -147,7 +166,8 @@ export function step(
   }
   // 3. Wind transitions.
   events.push(...advanceWind(state));
-  // 4. Navigation (T-23 through T-25).
+  // 4. Navigation.
+  events.push(...advanceShip(state, data));
   // 5. Provision consumption (T-26).
   // 6. Statistics and log (T-30).
   return events;
