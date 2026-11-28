@@ -33,3 +33,8 @@ body {
     serif;
   text-shadow: 0 2px 8px #071923;
 }
+
+.panel {
+  pointer-events: auto;
+  padding: 1rem 1.5rem;
+}

@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-test('shows a fullscreen canvas and localized placeholder', async ({ page }) => {
+test.use({ deviceScaleFactor: 2 });
+
+test('shows a fullscreen canvas and localized placeholder', async ({
+  page,
+}) => {
   await page.goto('/');
   await expect(page.locator('#game canvas')).toBeVisible();
   await expect(page.getByRole('main')).toHaveText('Попутного ветра');
@@ -8,4 +12,50 @@ test('shows a fullscreen canvas and localized placeholder', async ({ page }) => 
   const canvasBounds = await page.locator('#game canvas').boundingBox();
   expect(canvasBounds?.width).toBe(page.viewportSize()?.width);
   expect(canvasBounds?.height).toBe(page.viewportSize()?.height);
+  await expect(page.locator('#game canvas')).toHaveJSProperty(
+    'width',
+    (page.viewportSize()?.width ?? 0) * 2,
+  );
+});
+
+test('resizes at device pixel ratio and routes clicks around the panel', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const canvas = page.locator('#game canvas');
+  await expect(canvas).toHaveJSProperty('width', 2560);
+  await expect(canvas).toHaveJSProperty('height', 1440);
+  expect(await canvas.boundingBox()).toMatchObject({
+    width: 1280,
+    height: 720,
+  });
+
+  await page.evaluate(() => {
+    const debug = window as typeof window & {
+      poputnogo: { game: import('phaser').Game };
+      seaClicks: number;
+    };
+    debug.seaClicks = 0;
+    debug.poputnogo.game.scene
+      .getScene('SeaScene')
+      .input.on('pointerdown', () => debug.seaClicks++);
+  });
+
+  await page.mouse.click(30, 30);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as typeof window & { seaClicks: number }).seaClicks,
+      ),
+    )
+    .toBe(1);
+  await page.getByRole('main').click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as typeof window & { seaClicks: number }).seaClicks,
+      ),
+    )
+    .toBe(1);
 });
