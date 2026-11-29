@@ -36,7 +36,7 @@ test('new game trades across the sea and resumes with the same silver', async ({
   const pier = port.getByRole('region', { name: 'Пристань' });
   await pier.getByRole('spinbutton').last().fill('20');
   await pier.getByRole('button', { name: 'Купить', exact: true }).click();
-  await expect(pier.getByText(/есть 30/)).toBeVisible();
+  await expect(pier.getByText(/В трюме: 30/)).toBeVisible();
   await port.getByRole('button', { name: 'Выйти в море' }).click();
   await expect(port).toHaveCount(0);
 

@@ -93,7 +93,10 @@ export function Compass({ state }: { state: WorldState }) {
         <text x="80" y="21" class="compass-north" text-anchor="middle">
           {t('ui.compass.north')}
         </text>
-        <g class="compass-wind-arrow" transform={`rotate(${windFrom} 80 80)`}>
+        <g
+          class="compass-wind-arrow"
+          transform={`rotate(${windFrom + 180} 80 80)`}
+        >
           <path d="M 80 36 L 73 48 L 77 48 L 77 59 L 83 59 L 83 48 L 87 48 Z" />
         </g>
         <g

@@ -148,8 +148,8 @@ export function buildGrid(projected, bbox, straits, barriers) {
   }
   grid.water = land.map((value) => (value ? 0 : 1));
   const overlay = new Uint8Array(grid.water.length);
-  for (const line of Object.values(straits))
-    paintLine(grid, line, 3, 1, overlay);
+  for (const [name, line] of Object.entries(straits))
+    paintLine(grid, line, name === 'dardanelles' ? 6 : 3, 1, overlay);
   for (const line of Object.values(barriers))
     paintLine(grid, line, 3, 0, overlay);
   const connected = floodSea(grid, 18.5, 37.5);

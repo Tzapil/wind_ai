@@ -81,7 +81,7 @@ export function TradeDialog({
   const used =
     state.player.ship.provisions +
     state.player.ship.cargo.reduce((sum, lot) => sum + lot.qty, 0);
-  const max =
+  const physicalMax =
     side === 'buy'
       ? Math.max(
           0,
@@ -91,7 +91,22 @@ export function TradeDialog({
           ),
         )
       : cargoQty;
-  const selectedQty = Math.min(qty, Math.max(1, max));
+  let max = physicalMax;
+  if (side === 'buy') {
+    let low = 0;
+    let high = physicalMax;
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if (quoteTrade(state, data, { portId, goodId, side, qty: middle }).ok)
+        low = middle;
+      else high = middle - 1;
+    }
+    max = low;
+  }
+  const selectedQty = Math.max(
+    1,
+    Math.min(Number.isFinite(qty) ? Math.floor(qty) : 1, Math.max(1, max)),
+  );
   const quote = quoteTrade(state, data, {
     portId,
     goodId,
@@ -141,6 +156,13 @@ export function TradeDialog({
         <div class="market-qty-controls">
           <button
             type="button"
+            disabled={max === 0}
+            onClick={() => setQty(Math.max(1, selectedQty - 1))}
+          >
+            {t('ui.market.minusOne')}
+          </button>
+          <button
+            type="button"
             onClick={() =>
               setQty(Math.max(1, selectedQty - data.balance.batchSize))
             }
@@ -158,13 +180,24 @@ export function TradeDialog({
           />
           <button
             type="button"
+            disabled={max === 0}
+            onClick={() => setQty(Math.min(max, selectedQty + 1))}
+          >
+            {t('ui.market.plusOne')}
+          </button>
+          <button
+            type="button"
             onClick={() =>
               setQty(Math.min(max, selectedQty + data.balance.batchSize))
             }
           >
             +{data.balance.batchSize}
           </button>
-          <button type="button" onClick={() => setQty(Math.max(1, max))}>
+          <button
+            type="button"
+            disabled={max === 0}
+            onClick={() => setQty(max)}
+          >
             {t('ui.market.maximum')}
           </button>
         </div>
@@ -246,13 +279,15 @@ export function TradeDialog({
         {unavailable && (
           <p class="market-reject" role="alert">
             {reasonText(
-            max === 0
-              ? side === 'sell'
-                ? 'not_enough_cargo'
-                : market.stock === 0
-                  ? 'not_enough_stock'
-                  : 'hold_full'
-              : quote.reason,
+              max === 0
+                ? side === 'sell'
+                  ? 'not_enough_cargo'
+                  : market.stock === 0
+                    ? 'not_enough_stock'
+                    : physicalMax === 0
+                      ? 'hold_full'
+                      : 'not_enough_silver'
+                : quote.reason,
             )}
           </p>
         )}
@@ -281,6 +316,7 @@ export function MarketScreen({
     goodId: string;
     side: 'buy' | 'sell';
   } | null>(null);
+  const [hideUnavailable, setHideUnavailable] = useState(false);
   if (!state) return null;
   const port = data.ports.find((item) => item.id === portId)!;
   const lots = state.player.ship.cargo;
@@ -294,53 +330,73 @@ export function MarketScreen({
     <div class="market-screen">
       <section class="market-column" aria-label={t('ui.market.title')}>
         <h2>{t('ui.market.title')}</h2>
+        <label class="market-filter">
+          <input
+            type="checkbox"
+            checked={hideUnavailable}
+            onChange={(event) =>
+              setHideUnavailable(event.currentTarget.checked)
+            }
+          />
+          {t('ui.market.hideUnavailable')}
+        </label>
         <div class="market-list">
-          {data.goods.map((good) => {
-            const entry = port.market[good.id]!;
-            const stock = state.ports[portId]!.market[good.id]!;
-            const buy = entry.sells
-              ? unitPrice(data, portId, good.id, stock.stock, 'buy')
-              : null;
-            const sell = unitPrice(data, portId, good.id, stock.stock, 'sell');
-            return (
-              <div class="market-row" key={good.id}>
-                <div class="market-row-name">
-                  <strong>{goodName(good.id)}</strong>
-                  <span class={`market-role ${entry.role}`}>
-                    {t(`ui.market.role.${entry.role}`)}
-                  </span>
-                </div>
-                <div class="market-prices">
-                  <span>
-                    {t('ui.market.buy')}:{' '}
-                    {buy === null ? t('ui.market.notSold') : formatSilver(buy)}
-                  </span>
-                  <span>
-                    {t('ui.market.sell')}: {formatSilver(sell)}
-                  </span>
-                  <span>
-                    {t('ui.market.stock')}: {formatNumber(stock.stock)}
-                  </span>
-                </div>
-                <PriceHistory values={stock.history} />
-                {entry.sells && (
+          {data.goods
+            .filter((good) => !hideUnavailable || port.market[good.id]!.sells)
+            .map((good) => {
+              const entry = port.market[good.id]!;
+              const stock = state.ports[portId]!.market[good.id]!;
+              const buy = entry.sells
+                ? unitPrice(data, portId, good.id, stock.stock, 'buy')
+                : null;
+              const sell = unitPrice(
+                data,
+                portId,
+                good.id,
+                stock.stock,
+                'sell',
+              );
+              return (
+                <div class="market-row" key={good.id}>
+                  <div class="market-row-name">
+                    <strong>{goodName(good.id)}</strong>
+                    <span class={`market-role ${entry.role}`}>
+                      {t(`ui.market.role.${entry.role}`)}
+                    </span>
+                  </div>
+                  <div class="market-prices">
+                    <span>
+                      {t('ui.market.buy')}:{' '}
+                      {buy === null
+                        ? t('ui.market.notSold')
+                        : formatSilver(buy)}
+                    </span>
+                    <span>
+                      {t('ui.market.sell')}: {formatSilver(sell)}
+                    </span>
+                    <span>
+                      {t('ui.market.stock')}: {formatNumber(stock.stock)}
+                    </span>
+                  </div>
+                  <PriceHistory values={stock.history} />
+                  {entry.sells && (
+                    <button
+                      type="button"
+                      onClick={() => setTrade({ goodId: good.id, side: 'buy' })}
+                    >
+                      {t('ui.market.buy')}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => setTrade({ goodId: good.id, side: 'buy' })}
+                    disabled={!lots.some((lot) => lot.goodId === good.id)}
+                    onClick={() => setTrade({ goodId: good.id, side: 'sell' })}
                   >
-                    {t('ui.market.buy')}
+                    {t('ui.market.sell')}
                   </button>
-                )}
-                <button
-                  type="button"
-                  disabled={!lots.some((lot) => lot.goodId === good.id)}
-                  onClick={() => setTrade({ goodId: good.id, side: 'sell' })}
-                >
-                  {t('ui.market.sell')}
-                </button>
-              </div>
-            );
-          })}
+                </div>
+              );
+            })}
         </div>
       </section>
       <section class="market-column" aria-label={t('ui.market.cargo')}>

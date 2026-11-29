@@ -115,8 +115,16 @@ body {
   color: #f4ddaa;
 }
 
-.hud-date {
+.hud-date-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex: 1;
+}
+.hud-day-phase {
+  color: #f4dc9c;
+  font-size: 22px;
+  line-height: 1;
 }
 
 .hud-silver {
@@ -347,7 +355,7 @@ body {
   padding: 8px 12px;
 }
 .port-screen-market .port-buildings {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 .port-screen-market .port-buildings button {
   font-size: 12px;
@@ -359,6 +367,7 @@ body {
 .market-screen {
   display: grid;
   grid-template-columns: 3fr 2fr;
+  grid-template-rows: minmax(0, 1fr);
   gap: 12px;
   padding: 0 12px 12px;
   height: min(445px, calc(100vh - 245px));
@@ -372,6 +381,14 @@ body {
   padding: 0 12px 12px;
   height: min(445px, calc(100vh - 245px));
   color: #f3ecda;
+}
+.pier-screen-voyage {
+  grid-template-columns: minmax(0, 1fr);
+  height: auto;
+  min-height: 240px;
+}
+.pier-quick-actions {
+  margin-top: 10px;
 }
 
 .pier-panel {
@@ -530,8 +547,10 @@ body {
 
 .market-column {
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 .market-column h2 {
   font:
@@ -541,11 +560,25 @@ body {
 }
 .market-list {
   min-height: 0;
-  overflow: auto;
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
   gap: 5px;
   padding-right: 4px;
+}
+.market-filter,
+.trade-notes-filter {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.market-filter input,
+.trade-notes-filter input {
+  width: auto;
+  accent-color: #a7c6ae;
 }
 .market-row,
 .market-cargo-row {
@@ -632,8 +665,12 @@ body {
   margin-bottom: 5px;
 }
 .market-qty-controls input {
-  width: 75px;
+  width: 60px;
   text-align: center;
+}
+.market-qty-controls button {
+  min-width: 36px;
+  padding: 5px;
 }
 .market-dialog input[type='range'] {
   width: 100%;

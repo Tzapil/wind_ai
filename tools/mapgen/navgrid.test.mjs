@@ -127,6 +127,12 @@ describe('generated navigation grid', () => {
     expect(waterAt(29.2, 41.3)).toBe(false);
   });
 
+  it('keeps a navigable margin across the widened Dardanelles channel', () => {
+    const center = project(26.38, 40.22);
+    for (const offset of [-5, 0, 5])
+      expect(waterIndex(indexOf(center.x + offset, center.y))).toBe(true);
+  });
+
   it('merges generated port positions without changing the source data', () => {
     expect(Object.keys(ports)).toHaveLength(5);
     for (const port of sourcePorts) {

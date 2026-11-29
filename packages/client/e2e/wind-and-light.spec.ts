@@ -23,7 +23,10 @@ test('wind strokes turn with the local wind and night shading follows game time'
             };
           }
         ).poputnogo;
-        return app.game.scene.isActive('SeaScene') && app.store.snapshot.value !== null;
+        return (
+          app.game.scene.isActive('SeaScene') &&
+          app.store.snapshot.value !== null
+        );
       }),
     )
     .toBe(true);
@@ -35,11 +38,10 @@ test('wind strokes turn with the local wind and night shading follows game time'
       ).poputnogo;
       const scene = app.game.scene.getScene('SeaScene');
       const shade = scene.children.list.find((child) => child.depth === 10) as
-        | import('phaser').GameObjects.Rectangle
-        | undefined;
-      const strokes = scene.children.list.find((child) => child.depth === 11) as
-        | import('phaser').GameObjects.Graphics
-        | undefined;
+        import('phaser').GameObjects.Rectangle | undefined;
+      const strokes = scene.children.list.find(
+        (child) => child.depth === 11,
+      ) as import('phaser').GameObjects.Graphics | undefined;
       return {
         alpha: shade?.alpha,
         width: shade?.width,
@@ -90,6 +92,7 @@ test('wind strokes turn with the local wind and night shading follows game time'
     };
   });
   await expect.poll(async () => (await inspect()).alpha).toBeCloseTo(0.45);
+  await expect(page.getByRole('img', { name: 'Ночь' })).toBeVisible();
   const north = await inspect();
   expect(north.width).toBe(north.cameraWidth);
   expect(north.height).toBe(north.cameraHeight);
@@ -139,4 +142,5 @@ test('wind strokes turn with the local wind and night shading follows game time'
     };
   });
   await expect.poll(async () => (await inspect()).alpha).toBe(0);
+  await expect(page.getByRole('img', { name: 'День' })).toBeVisible();
 });

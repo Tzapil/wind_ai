@@ -11,7 +11,9 @@ test('trade notes show known prices and best route in port and at sea', async ({
   const port = page.getByRole('region', { name: 'Порт' });
   await expect(port).toBeVisible();
   await page.evaluate(() =>
-    (window as typeof window & { poputnogo: App }).poputnogo.store.setPaused(true),
+    (window as typeof window & { poputnogo: App }).poputnogo.store.setPaused(
+      true,
+    ),
   );
   await page.waitForTimeout(200);
   await page.evaluate(() => {
@@ -50,6 +52,13 @@ test('trade notes show known prices and best route in port and at sea', async ({
   const notes = port.getByRole('region', { name: 'Торговые заметки' });
   const grain = notes.getByRole('row', { name: /Зерно/ });
   await expect(grain).toContainText('Венеция → Стамбул · +20');
+  await notes
+    .getByRole('checkbox', { name: /Маршруты из порта Афины/ })
+    .check();
+  await expect(grain).toContainText('Афины (Пирей) → Стамбул · +18');
+  await notes
+    .getByRole('checkbox', { name: /Маршруты из порта Афины/ })
+    .uncheck();
   await expect(grain.locator('td').nth(0)).toContainText('3 дня назад');
   await expect(grain.locator('td').nth(1)).toContainText('1 день назад');
   await expect(grain.locator('td').nth(2)).toContainText('Цены неизвестны');
@@ -62,7 +71,8 @@ test('trade notes show known prices and best route in port and at sea', async ({
   ).toContainText('Купить: 10');
 
   await page.evaluate(() => {
-    const store = (window as typeof window & { poputnogo: App }).poputnogo.store;
+    const store = (window as typeof window & { poputnogo: App }).poputnogo
+      .store;
     const snapshot = store.snapshot.value!;
     store.snapshot.value = {
       ...snapshot,

@@ -15,7 +15,7 @@ const BACKGROUND_KEYS: Record<string, string> = {
   venice: 'port.venice.bg',
 };
 
-const OPEN_BUILDINGS = ['market', 'pier', 'notes'] as const;
+const OPEN_BUILDINGS = ['market', 'pier', 'voyage', 'notes'] as const;
 
 const FUTURE_BUILDINGS = ['shipyard', 'tavern', 'townHall'] as const;
 
@@ -84,6 +84,9 @@ export function PortScreen({
       </div>
       {selected === 'market' && <MarketScreen portId={portId} store={store} />}
       {selected === 'pier' && <PierScreen portId={portId} store={store} />}
+      {selected === 'voyage' && (
+        <PierScreen portId={portId} store={store} mode="voyage" />
+      )}
       {selected === 'notes' && store.snapshot.value && (
         <TradeNotes state={store.snapshot.value.state} />
       )}

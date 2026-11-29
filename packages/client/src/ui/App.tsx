@@ -59,7 +59,9 @@ export function App({
   snapshotRef.current = snapshot;
   const wasPaused = useRef(false);
   const [bookOpen, setBookOpen] = useState(false);
-  const [debugOpen, setDebugOpen] = useState(new URLSearchParams(window.location.search).get('debug') === '1');
+  const [debugOpen, setDebugOpen] = useState(
+    new URLSearchParams(window.location.search).get('debug') === '1',
+  );
   const [goalDismissed, setGoalDismissed] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextToastId = useRef(0);
@@ -69,8 +71,15 @@ export function App({
     if (!import.meta.env.DEV) return;
     const toggleDebug = (event: KeyboardEvent) => {
       const target = event.target;
-      if (event.code !== 'Backquote' || modeRef.current !== 'play' || event.repeat ||
-        (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))) return;
+      if (
+        event.code !== 'Backquote' ||
+        modeRef.current !== 'play' ||
+        event.repeat ||
+        (target instanceof HTMLElement &&
+          (target.isContentEditable ||
+            /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))
+      )
+        return;
       event.preventDefault();
       setDebugOpen((open) => !open);
     };
@@ -172,12 +181,23 @@ export function App({
       (TICKS_PER_DAY * 2 * ship.crew),
   );
   const goalReached = state.goals.pinnaceSavingsReached;
+  const gameTime = gameTimeOf(state.tick);
 
   return (
     <main class="hud">
       <header class="hud-top hud-surface">
         <span class="hud-brand">{t('ui.title')}</span>
-        <time class="hud-date">{formatGameDate(gameTimeOf(state.tick))}</time>
+        <div class="hud-date-group">
+          <time class="hud-date">{formatGameDate(gameTime)}</time>
+          <span
+            class="hud-day-phase"
+            role="img"
+            aria-label={t(gameTime.isNight ? 'ui.hud.night' : 'ui.hud.day')}
+            title={t(gameTime.isNight ? 'ui.hud.night' : 'ui.hud.day')}
+          >
+            {gameTime.isNight ? '☾' : '☀'}
+          </span>
+        </div>
         <strong class="hud-silver">{formatSilver(state.player.silver)}</strong>
         <div class="hud-clock" aria-label={t('ui.hud.timeControls')}>
           <button
@@ -381,7 +401,11 @@ export function App({
         </button>
       )}
       {debugOpen && mode === 'play' && (
-        <DevPanel store={store} getFps={getFps} onClose={() => setDebugOpen(false)} />
+        <DevPanel
+          store={store}
+          getFps={getFps}
+          onClose={() => setDebugOpen(false)}
+        />
       )}
       {menu}
       {atSea && bookOpen && (

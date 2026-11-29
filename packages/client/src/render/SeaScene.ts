@@ -6,7 +6,11 @@ import { asset } from '../assets/manifest';
 import { t } from '../i18n/t';
 import { MapLand } from './MapLand';
 import { WindAndLight } from './WindAndLight';
-import { appendWake, interpolateShip, shipInterpolationAlpha } from './shipView';
+import {
+  appendWake,
+  interpolateShip,
+  shipInterpolationAlpha,
+} from './shipView';
 import type { ClientStore } from '../store/ClientStore';
 import type { ShipPose } from './shipView';
 
@@ -155,9 +159,9 @@ export class SeaScene extends Phaser.Scene {
     }
 
     const channels = this.add.graphics().setDepth(3);
-    channels.lineStyle(6, WATER, 1);
-    for (const points of Object.values(straits)) {
+    for (const [name, points] of Object.entries(straits)) {
       if (points.length < 2) continue;
+      channels.lineStyle(name === 'dardanelles' ? 12 : 6, WATER, 1);
       channels.beginPath();
       const first = project(points[0]![0], points[0]![1]);
       channels.moveTo(first.x, first.y);
@@ -449,17 +453,38 @@ export class SeaScene extends Phaser.Scene {
     const grid = info?.navgrid ? info.grid : undefined;
     if (!grid) return;
     const view = this.cameras.main.worldView;
-    const firstCol = Math.max(0, Math.floor((view.x - grid.originX) / grid.cellKm));
-    const lastCol = Math.min(grid.width - 1, Math.ceil((view.right - grid.originX) / grid.cellKm));
-    const firstRow = Math.max(0, Math.floor((view.y - grid.originY) / grid.cellKm));
-    const lastRow = Math.min(grid.height - 1, Math.ceil((view.bottom - grid.originY) / grid.cellKm));
-    const stride = Math.max(1, Math.ceil((lastCol - firstCol) / 80), Math.ceil((lastRow - firstRow) / 50));
+    const firstCol = Math.max(
+      0,
+      Math.floor((view.x - grid.originX) / grid.cellKm),
+    );
+    const lastCol = Math.min(
+      grid.width - 1,
+      Math.ceil((view.right - grid.originX) / grid.cellKm),
+    );
+    const firstRow = Math.max(
+      0,
+      Math.floor((view.y - grid.originY) / grid.cellKm),
+    );
+    const lastRow = Math.min(
+      grid.height - 1,
+      Math.ceil((view.bottom - grid.originY) / grid.cellKm),
+    );
+    const stride = Math.max(
+      1,
+      Math.ceil((lastCol - firstCol) / 80),
+      Math.ceil((lastRow - firstRow) / 50),
+    );
     for (let row = firstRow; row <= lastRow; row += stride) {
       for (let col = firstCol; col <= lastCol; col += stride) {
         const index = row * grid.width + col;
         const water = ((grid.bits[index >> 3] ?? 0) & (1 << (index & 7))) !== 0;
         graphics.fillStyle(water ? 0x287bcc : 0xd84d42, 0.24);
-        graphics.fillRect(grid.originX + col * grid.cellKm, grid.originY + row * grid.cellKm, grid.cellKm * stride, grid.cellKm * stride);
+        graphics.fillRect(
+          grid.originX + col * grid.cellKm,
+          grid.originY + row * grid.cellKm,
+          grid.cellKm * stride,
+          grid.cellKm * stride,
+        );
       }
     }
   }
@@ -474,8 +499,14 @@ export class SeaScene extends Phaser.Scene {
     graphics.lineStyle(1 * scale, 0xff4a31, 0.8);
     const points = [this.shipPosition(), ...ship.route];
     for (let index = 1; index < points.length; index += 1)
-      graphics.lineBetween(points[index - 1]!.x, points[index - 1]!.y, points[index]!.x, points[index]!.y);
-    for (const point of points) graphics.strokeCircle(point.x, point.y, 4 * scale);
+      graphics.lineBetween(
+        points[index - 1]!.x,
+        points[index - 1]!.y,
+        points[index]!.x,
+        points[index]!.y,
+      );
+    for (const point of points)
+      graphics.strokeCircle(point.x, point.y, 4 * scale);
   }
 
   private drawRejectedPoint(scale: number): void {
@@ -491,8 +522,18 @@ export class SeaScene extends Phaser.Scene {
     }
     const radius = (5 + progress * 7) * scale;
     graphics.lineStyle(2 * scale, INK, 1 - progress);
-    graphics.lineBetween(point.x - radius, point.y - radius, point.x + radius, point.y + radius);
-    graphics.lineBetween(point.x - radius, point.y + radius, point.x + radius, point.y - radius);
+    graphics.lineBetween(
+      point.x - radius,
+      point.y - radius,
+      point.x + radius,
+      point.y + radius,
+    );
+    graphics.lineBetween(
+      point.x - radius,
+      point.y + radius,
+      point.x + radius,
+      point.y - radius,
+    );
   }
 
   private resizeCamera(): void {
@@ -594,7 +635,11 @@ export class SeaScene extends Phaser.Scene {
     if (!marker && this.land?.containsPoint(point.x, point.y)) {
       this.rejectedPoint = { x: point.x, y: point.y, at: performance.now() };
       if (snapshot.state.player.location.kind === 'sea')
-        this.store.dispatch({ type: 'SetCourseToPoint', x: point.x, y: point.y });
+        this.store.dispatch({
+          type: 'SetCourseToPoint',
+          x: point.x,
+          y: point.y,
+        });
       return;
     }
     if (snapshot.state.player.location.kind === 'port')
@@ -614,7 +659,8 @@ export class SeaScene extends Phaser.Scene {
     const target = event.target;
     if (
       target instanceof HTMLElement &&
-      (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+      (target.isContentEditable ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
     )
       return;
     const snapshot = this.store.snapshot.value;
@@ -624,7 +670,10 @@ export class SeaScene extends Phaser.Scene {
       case 'KeyW':
       case 'KeyS': {
         const sails = this.pendingSails ?? snapshot.state.player.ship.sails;
-        const level = Math.max(0, Math.min(2, sails + (event.code === 'KeyW' ? 1 : -1))) as 0 | 1 | 2;
+        const level = Math.max(
+          0,
+          Math.min(2, sails + (event.code === 'KeyW' ? 1 : -1)),
+        ) as 0 | 1 | 2;
         if (level !== sails) {
           this.pendingSails = level;
           this.store.dispatch({ type: 'SetSails', level });
@@ -656,7 +705,8 @@ export class SeaScene extends Phaser.Scene {
   }
 
   private updateRudder(): void {
-    const direction = this.heldLeft === this.heldRight ? 0 : this.heldLeft ? -1 : 1;
+    const direction =
+      this.heldLeft === this.heldRight ? 0 : this.heldLeft ? -1 : 1;
     if (direction === this.steering) return;
     this.steering = direction;
     if (this.store.snapshot.value?.state.player.location.kind === 'sea')

@@ -7,21 +7,23 @@ test('pier prepares provisions and adjusts crew', async ({ page }) => {
   const port = page.getByRole('region', { name: 'Порт' });
   await port.getByRole('button', { name: 'Пристань' }).click();
   const pier = port.getByRole('region', { name: 'Пристань' });
-  await expect(pier.getByText(/при нынешнем ветре/)).toBeVisible();
-  await expect(pier.getByText(/Провизия с запасом/)).toBeVisible();
   await pier.getByRole('spinbutton').last().fill('10');
   await pier.getByRole('button', { name: 'Продать' }).click();
-  await expect(pier.getByText(/есть 0/)).toBeVisible();
-  await pier.getByRole('button', { name: 'Докупить до нормы' }).click();
-  await expect(
-    pier.getByRole('button', { name: 'Докупить до нормы' }),
-  ).toBeDisabled();
+  await expect(pier.getByText(/В трюме: 0/)).toBeVisible();
+  await pier.getByRole('button', { name: 'Купить до 5 суток' }).click();
+  await expect(pier.getByText(/хватит на 5 дней/)).toBeVisible();
   const crew = pier.getByText(/Матросов:/);
   await expect(crew).toContainText('8 / 12');
   await pier.getByRole('button', { name: 'Уволить' }).click();
   await expect(crew).toContainText('7 / 12');
-  await pier.getByRole('button', { name: 'Нанять' }).click();
+  await pier.getByRole('button', { name: 'Нанять до 2/3' }).click();
   await expect(crew).toContainText('8 / 12');
+  await pier.getByRole('button', { name: 'Нанять до максимума' }).click();
+  await expect(crew).toContainText('12 / 12');
+  await port.getByRole('button', { name: 'План рейса' }).click();
+  const plan = port.getByRole('region', { name: 'Готовность к рейсу' });
+  await expect(plan.getByText(/при нынешнем ветре/)).toBeVisible();
+  await expect(plan.getByText(/Провизия с запасом/)).toBeVisible();
   const box = await port.boundingBox();
   expect(box).not.toBeNull();
   expect(box!.y + box!.height).toBeLessThanOrEqual(720);
