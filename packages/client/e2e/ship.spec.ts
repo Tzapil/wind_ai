@@ -1,9 +1,10 @@
+import { startGame } from './start-game';
 import { expect, test } from '@playwright/test';
 
 test('shows sail frames, wake, and anchor at a fixed screen size', async ({
   page,
 }) => {
-  await page.goto('/');
+  await startGame(page);
   await page.evaluate(() => {
     (
       window as typeof window & {

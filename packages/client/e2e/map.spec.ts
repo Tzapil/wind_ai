@@ -1,10 +1,11 @@
+import { startGame } from './start-game';
 import { expect, test } from '@playwright/test';
 
 test('draws the Mediterranean map and switches coast detail on zoom', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.goto('/');
+  await startGame(page);
   await expect
     .poll(() =>
       page.evaluate(() => {

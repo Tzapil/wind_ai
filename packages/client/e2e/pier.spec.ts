@@ -1,8 +1,9 @@
+import { startGame } from './start-game';
 import { expect, test } from '@playwright/test';
 
 test('pier prepares provisions and adjusts crew', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/');
+  await startGame(page);
   const port = page.getByRole('region', { name: 'Порт' });
   await port.getByRole('button', { name: 'Пристань' }).click();
   const pier = port.getByRole('region', { name: 'Пристань' });

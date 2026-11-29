@@ -19,7 +19,6 @@ document.title = t('ui.title');
 const store = new ClientStore();
 const saves = new BrowserSaves(store);
 const game = createGame(gameRoot, store);
-store.newGame(1, t('ui.hud.defaultCaptain'));
 void saves.refreshSlots().catch(() => {
   saves.error.value = t('ui.save.loadError');
 });
@@ -30,6 +29,7 @@ if (import.meta.env.DEV) {
 render(
   <App
     store={store}
+    saves={saves}
     onReturnToShip={() =>
       (game.scene.getScene('SeaScene') as SeaScene).returnToShip()
     }

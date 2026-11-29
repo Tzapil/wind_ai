@@ -30,6 +30,7 @@ export class ClientStore {
   readonly paused = signal(false);
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
+  readonly menuActive = signal(true);
   private noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
   private ready = false;

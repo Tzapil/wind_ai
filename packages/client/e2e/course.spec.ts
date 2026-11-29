@@ -1,3 +1,4 @@
+import { startGame } from './start-game';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
@@ -26,7 +27,7 @@ async function clickWorld(page: Page, x: number, y: number): Promise<void> {
 }
 
 test('sets a port course, controls the ship, and reports unreachable land', async ({ page }) => {
-  await page.goto('/');
+  await startGame(page);
   await page.evaluate(() => {
     (window as typeof window & { poputnogo: App }).poputnogo.store.newGame(1, 'Captain');
   });

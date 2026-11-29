@@ -6,7 +6,9 @@ import shipDef from '../../../../data/ship.json';
 import { formatGameDate, formatNumber, formatSilver } from '../i18n/format';
 import { t, type TranslationKey } from '../i18n/t';
 import type { ClientStore } from '../store/ClientStore';
+import type { BrowserSaves } from '../store/BrowserSaves';
 import { Compass } from './Compass';
+import { GameMenu } from './GameMenu';
 import { PortScreen } from './PortScreen';
 import { TradeNotes } from './TradeNotes';
 
@@ -36,13 +38,20 @@ function eventMessage(event: GameEvent): string | null {
 
 export function App({
   store,
+  saves,
   onReturnToShip,
 }: {
   store: ClientStore;
+  saves: BrowserSaves;
   onReturnToShip: () => void;
 }) {
   const snapshot = store.snapshot.value;
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [mode, setMode] = useState<'main' | 'game' | 'play'>('main');
+  const modeRef = useRef(mode);
+  const snapshotRef = useRef(snapshot);
+  modeRef.current = mode;
+  snapshotRef.current = snapshot;
+  const wasPaused = useRef(false);
   const [bookOpen, setBookOpen] = useState(false);
   const [goalDismissed, setGoalDismissed] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -76,8 +85,56 @@ export function App({
     [],
   );
 
-  if (!snapshot)
-    return <main class="hud hud-loading">{t('ui.placeholder')}</main>;
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (modeRef.current === 'game') {
+        event.preventDefault();
+        store.setPaused(wasPaused.current);
+        store.menuActive.value = false;
+        setMode('play');
+      } else if (
+        modeRef.current === 'play' &&
+        snapshotRef.current?.state.player.location.kind === 'port'
+      ) {
+        event.preventDefault();
+        wasPaused.current = store.paused.value;
+        store.setPaused(true);
+        store.menuActive.value = true;
+        setMode('game');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [store]);
+
+  const menu =
+    mode !== 'play' ? (
+      <GameMenu
+        key={mode}
+        kind={mode}
+        store={store}
+        saves={saves}
+        onPlay={() => {
+          store.menuActive.value = false;
+          setMode('play');
+        }}
+        onResume={() => {
+          store.setPaused(wasPaused.current);
+          store.menuActive.value = false;
+          setMode('play');
+        }}
+        onMain={() => {
+          store.setPaused(true);
+          store.menuActive.value = true;
+          void saves.refreshSlots();
+          setMode('main');
+        }}
+      />
+    ) : null;
+
+  if (mode === 'main' || !snapshot)
+    return <main class="hud hud-loading">{menu ?? t('ui.placeholder')}</main>;
 
   const { state } = snapshot;
   const ship = state.player.ship;
@@ -130,7 +187,12 @@ export function App({
         )}
         <button
           class="hud-menu-button"
-          onClick={() => setMenuOpen(true)}
+          onClick={() => {
+            wasPaused.current = store.paused.value;
+            store.setPaused(true);
+            store.menuActive.value = true;
+            setMode('game');
+          }}
           type="button"
         >
           {t('ui.hud.menu')}
@@ -294,21 +356,7 @@ export function App({
           {t('ui.camera.returnToShip')}
         </button>
       )}
-      {menuOpen && (
-        <div class="hud-menu-backdrop">
-          <section
-            class="hud-menu hud-surface"
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('ui.hud.menu')}
-          >
-            <h2>{t('ui.title')}</h2>
-            <button onClick={() => setMenuOpen(false)} type="button">
-              {t('ui.hud.continueVoyage')}
-            </button>
-          </section>
-        </div>
-      )}
+      {menu}
       {atSea && bookOpen && (
         <div class="trade-notes-backdrop" onClick={() => setBookOpen(false)}>
           <div

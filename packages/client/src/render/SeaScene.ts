@@ -567,6 +567,7 @@ export class SeaScene extends Phaser.Scene {
   }
 
   private onKeyDown(event: KeyboardEvent): void {
+    if (this.store.menuActive.value) return;
     const target = event.target;
     if (
       target instanceof HTMLElement &&

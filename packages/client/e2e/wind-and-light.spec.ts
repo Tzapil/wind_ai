@@ -1,9 +1,10 @@
+import { startGame } from './start-game';
 import { expect, test } from '@playwright/test';
 
 test('wind strokes turn with the local wind and night shading follows game time', async ({
   page,
 }) => {
-  await page.goto('/');
+  await startGame(page);
   await page.evaluate(() => {
     (
       window as typeof window & {

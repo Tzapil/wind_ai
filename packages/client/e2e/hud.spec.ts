@@ -1,10 +1,11 @@
+import { startGame } from './start-game';
 import { expect, test } from '@playwright/test';
 
 type App = { store: import('../src/store/ClientStore').ClientStore };
 
 test('HUD fits 1280×720 and controls time and sails', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/');
+  await startGame(page);
   const top = page.locator('.hud-top');
   const goal = page.locator('.hud-goal');
   const ship = page.locator('.hud-ship');
@@ -38,6 +39,7 @@ test('HUD fits 1280×720 and controls time and sails', async ({ page }) => {
   const pause = page.getByRole('button', { name: 'Пауза' });
   await pause.click();
   await expect(pause).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(150);
   const frozenTick = await page.evaluate(
     () =>
       (window as typeof window & { poputnogo: App }).poputnogo.store.snapshot
@@ -71,7 +73,7 @@ test('HUD fits 1280×720 and controls time and sails', async ({ page }) => {
 });
 
 test('shows goal completion and event toasts', async ({ page }) => {
-  await page.goto('/');
+  await startGame(page);
   await page.getByRole('button', { name: 'Выйти в море' }).click();
   await expect(page.locator('.hud-goal')).toBeVisible();
   await page.evaluate(() => {

@@ -1,3 +1,4 @@
+import { startGame } from './start-game';
 import { expect, test } from '@playwright/test';
 
 type App = { store: import('../src/store/ClientStore').ClientStore };
@@ -6,7 +7,7 @@ test('trade notes show known prices and best route in port and at sea', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/');
+  await startGame(page);
   const port = page.getByRole('region', { name: 'Порт' });
   await expect(port).toBeVisible();
   await page.evaluate(() =>
