@@ -42,6 +42,12 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Browser smoke test
+        run: pnpm e2e packages/client/e2e/voyage-smoke.spec.ts
+
       - name: Upload client build
         uses: actions/upload-artifact@v7
         with:
