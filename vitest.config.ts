@@ -9,6 +9,7 @@ export default defineConfig({
           include: [
             'packages/core/test/**/*.test.ts',
             'tools/mapgen/**/*.test.mjs',
+            'tools/balance-bot/**/*.test.mjs',
           ],
           environment: 'node',
           benchmark: { include: ['packages/core/test/**/*.bench.ts'] },

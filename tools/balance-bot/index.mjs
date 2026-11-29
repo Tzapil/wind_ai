@@ -4,14 +4,15 @@ import { fileURLToPath } from 'node:url';
 import process from 'node:process';
 import {
   BalanceSchema, GoodDefSchema, PortDefSchema, ShipDefSchema, WindDefSchema,
-  createWorld, estimateVoyage, parseNavGrid, quoteTrade, step,
+  createWorld, estimateVoyage, overloadMultiplier, parseNavGrid, quoteTrade, step,
 } from '../../packages/core/dist/index.js';
+import { planLoad } from './planning.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const dayTicks = 600;
 const ticksPerSecond = 10;
 const seaTimeScale = 4;
-const maxStalledTicks = 30 * dayTicks;
+const maxNoMovementTicks = 2 * dayTicks;
 
 async function json(path) {
   return JSON.parse(await readFile(resolve(root, path), 'utf8'));
@@ -38,33 +39,40 @@ function command(state, data, input) {
 function choosePlan(state, data) {
   const current = state.player.location.portId;
   const ship = state.player.ship;
-  const hold = data.ships[0].hold;
+  const shipDef = data.ships.find((item) => item.id === ship.typeId);
+  if (!shipDef) throw new Error(`Unknown ship type: ${ship.typeId}`);
+  const hold = shipDef.hold;
   let best = null;
   let explore = null;
   for (const port of data.ports) {
     if (port.id === current) continue;
     const estimate = estimateVoyage(state, data, port.id);
     if (!estimate.reachable || !Number.isFinite(estimate.days) || estimate.days <= 0) continue;
-    const provisions = Math.max(0, Math.ceil(estimate.days * ship.crew * (1 + data.balance.voyageProvisionReserve) / 10) - ship.provisions);
-    const capacity = hold - ship.provisions - provisions;
-    const provisionCost = provisions * data.ports.find((item) => item.id === current).provisionPrice;
+    const emptyLoad = planLoad(ship, shipDef, data.balance, estimate.days, 0, overloadMultiplier);
+    if (!emptyLoad) continue;
+    const provisionPrice = data.ports.find((item) => item.id === current).provisionPrice;
     const note = state.player.notes[port.id];
-    if (!note && capacity >= 0 && state.player.silver >= provisionCost && (!explore || estimate.days < explore.days)) {
-      explore = { portId: port.id, days: estimate.days, provisions, goodId: null, qty: 0, score: 0 };
+    if (!note && state.player.silver >= emptyLoad.provisions * provisionPrice &&
+      (!explore || emptyLoad.days < explore.days)) {
+      explore = { portId: port.id, ...emptyLoad, goodId: null, qty: 0, score: 0 };
     }
-    if (!note || capacity <= 0) continue;
+    if (!note) continue;
     for (const good of data.goods) {
       if (!data.ports.find((item) => item.id === current).market[good.id].sells) continue;
       const knownSell = note.goods[good.id]?.sell;
       if (!knownSell) continue;
-      const maxQty = Math.min(capacity, state.ports[current].market[good.id].stock);
+      const existingCargo = ship.cargo.reduce((sum, lot) => sum + lot.qty, 0);
+      const maxQty = Math.min(hold - ship.provisions - existingCargo, state.ports[current].market[good.id].stock);
       for (let qty = 1; qty <= maxQty; qty++) {
+        const load = planLoad(ship, shipDef, data.balance, estimate.days, qty, overloadMultiplier);
+        if (!load) continue;
         const quote = quoteTrade(state, data, { portId: current, goodId: good.id, side: 'buy', qty });
+        const provisionCost = load.provisions * provisionPrice;
         if (!quote.ok || quote.total + provisionCost > state.player.silver) continue;
         const expectedProfit = qty * knownSell - quote.total - provisionCost;
-        const score = expectedProfit / estimate.days;
+        const score = expectedProfit / load.days;
         if (score > 0 && (!best || score > best.score)) {
-          best = { portId: port.id, days: estimate.days, provisions, goodId: good.id, qty, score };
+          best = { portId: port.id, ...load, goodId: good.id, qty, score };
         }
       }
     }
@@ -96,7 +104,8 @@ export function runSeed(data, seed, days = 100) {
   if (crew > state.player.ship.crew) addEvents(result, command(state, data, { type: 'HireCrew', count: crew - state.player.ship.crew }));
   if (crew < state.player.ship.crew) command(state, data, { type: 'DismissCrew', count: state.player.ship.crew - crew });
   const endTick = state.tick + days * dayTicks;
-  let lastProgress = state.tick;
+  let lastMovement = state.tick;
+  let lastPosition = { x: state.player.ship.x, y: state.player.ship.y };
   let activePlan = null;
   while (state.tick < endTick) {
     if (state.player.location.kind === 'port') {
@@ -113,8 +122,20 @@ export function runSeed(data, seed, days = 100) {
           result.voyages.push({ route, ticks: voyage.endTick - voyage.startTick,
             profit: result.sales - activePlan.salesBefore - (result.purchaseCost - activePlan.purchaseBefore)
               - (result.provisionCost - activePlan.provisionBefore) });
-          lastProgress = state.tick;
         }
+      }
+      const shipDef = data.ships.find((item) => item.id === state.player.ship.typeId);
+      if (!shipDef) throw new Error(`Unknown ship type: ${state.player.ship.typeId}`);
+      if (state.player.ship.crew < crew) {
+        const port = data.ports.find((item) => item.id === portId);
+        const affordable = Math.floor(state.player.silver / port.crewHirePrice);
+        const count = Math.min(crew - state.player.ship.crew, affordable);
+        if (count > 0) addEvents(result, command(state, data, { type: 'HireCrew', count }));
+      }
+      if (state.player.ship.crew < shipDef.crewMin) {
+        result.stalled = true;
+        result.stallReason = 'insufficient_crew';
+        break;
       }
       const plan = choosePlan(state, data);
       if (!plan) { result.stalled = true; result.stallReason = 'no_profitable_route'; break; }
@@ -131,14 +152,20 @@ export function runSeed(data, seed, days = 100) {
       addEvents(result, command(state, data, { type: 'SetSails', level: 2 }));
       addEvents(result, command(state, data, { type: 'SetCourseToPort', portId: plan.portId }));
       activePlan = { purchaseBefore, provisionBefore, salesBefore };
+      lastPosition = { x: state.player.ship.x, y: state.player.ship.y };
+      lastMovement = state.tick;
       result.realMinutes += (state.tick - portTick) / ticksPerSecond / 60;
     } else {
       const events = step(state, [], data);
       addEvents(result, events);
       result.realMinutes += 1 / ticksPerSecond / seaTimeScale / 60;
-      if (state.tick - lastProgress > maxStalledTicks) {
+      if (Math.hypot(state.player.ship.x - lastPosition.x, state.player.ship.y - lastPosition.y) >= 1) {
+        lastPosition = { x: state.player.ship.x, y: state.player.ship.y };
+        lastMovement = state.tick;
+      }
+      if (state.tick - lastMovement > maxNoMovementTicks) {
         result.stalled = true;
-        result.stallReason = 'voyage_over_30_days';
+        result.stallReason = 'no_movement';
         break;
       }
     }
@@ -167,7 +194,8 @@ export function summarize(results, data) {
   return {
     seeds: results.length, days: results[0].requestedDays,
     completed: results.filter((r) => r.completed).length, stalled: results.filter((r) => r.stalled).length,
-    stallReasons: Object.fromEntries(['no_profitable_route', 'voyage_over_30_days'].map((reason) => [reason, results.filter((r) => r.stallReason === reason).length])),
+    stallReasons: Object.fromEntries(['no_profitable_route', 'insufficient_crew', 'no_movement'].map((reason) => [reason, results.filter((r) => r.stallReason === reason).length])),
+    longVoyages: voyages.filter((voyage) => voyage.ticks > 30 * dayTicks).length,
     voyages: voyages.length, profitPerVoyage: average(voyages.map((v) => v.profit)),
     voyageMinutes: average(voyages.map((v) => v.ticks / ticksPerSecond / seaTimeScale / 60)),
     neighborMinutesAtNormalSpeed: average(neighboring.map((v) => v.ticks / ticksPerSecond / 60)),
@@ -189,24 +217,29 @@ export function summarize(results, data) {
 
 function report(summary) {
   const number = (value, digits = 1) => value === null ? 'нет данных' : value.toFixed(digits);
+  const voyageWord = (count) => {
+    const category = new Intl.PluralRules('ru').select(count);
+    return category === 'one' ? 'рейс' : category === 'few' ? 'рейса' : 'рейсов';
+  };
   const rows = Object.entries(summary.routes).map(([route, count]) => `| ${route} | ${count} | ${number(count / summary.voyages * 100)}% |`).join('\n');
   const crewRows = Object.entries(summary.crew).map(([crew, values]) => `| ${crew} | ${values.reachedGoal}/${values.seeds} | ${values.stalled} |`).join('\n');
   return `# Баланс: бот-торговец (T-71)\n\n` +
     `Команда: \`pnpm balance:bot\`. ${summary.seeds} сидов × 100 игровых суток; экипаж 4, 6, 8, 10, 12 (по 10 сидов). Бот использует известные цены, выбирает максимальную ожидаемую прибыль за сутки; пока цен нет, посещает ближайший неизвестный порт. В море принят масштаб времени ×4, 10 тиков/с. Портовые команды занимают по тику.\n\n` +
     `| Показатель | Результат | Цель |\n|---|---:|---:|\n` +
     `| Завершили 100 суток | ${summary.completed}/${summary.seeds} | ${summary.seeds} |\n` +
-    `| Застряли | ${summary.stalled} (нет маршрута: ${summary.stallReasons.no_profitable_route}; рейс >30 суток: ${summary.stallReasons.voyage_over_30_days}) | 0 |\n` +
+    `| Застряли | ${summary.stalled} (нет маршрута: ${summary.stallReasons.no_profitable_route}; не хватает команды: ${summary.stallReasons.insufficient_crew}; нет движения: ${summary.stallReasons.no_movement}) | 0 |\n` +
+    `| Рейсы длиннее 30 суток | ${summary.longVoyages} | — |\n` +
     `| Прибыль за рейс, серебро | ${number(summary.profitPerVoyage)} | 150–400 |\n` +
     `| Рейсов за реальный час | ${number(summary.voyagesPerHour)} | — |\n` +
     `| Средний рейс при ×4, реальные минуты | ${number(summary.voyageMinutes)} | — |\n` +
-    `| Бейрут ↔ Александрия при ×1, минуты | ${number(summary.neighborMinutesAtNormalSpeed)} (${summary.neighboringVoyages} рейса) | 3–5 |\n` +
+    `| Бейрут ↔ Александрия при ×1, минуты | ${number(summary.neighborMinutesAtNormalSpeed)} (${summary.neighboringVoyages} ${voyageWord(summary.neighboringVoyages)}) | 3–5 |\n` +
     `| Цель 5 000, реальные минуты среди достигших | ${number(summary.goalMinutes)} (${summary.goalReached}/${summary.seeds}) | 25–40 |\n` +
     `| Стоки / торговая маржа | ${number(summary.sinkShare === null ? null : summary.sinkShare * 100)}% | 35–50% |\n\n` +
     `Стоки: провизия ${summary.provisions}, найм ${summary.hire}, оценка пошлины ${number(summary.dutyEstimate)}. Пошлина не выделена отдельным событием ядра, поэтому оценена из стоимости закупок по ставке в \`data/balance.json\`. Знаменатель доли — выручка минус стоимость закупок.\n\n` +
     `## Маршруты\n\n| Маршрут | Рейсов | Доля |\n|---|---:|---:|\n${rows}\n\n` +
     `## Экипаж\n\n| Матросов | Достигли цели | Застряли |\n|---:|---:|---:|\n${crewRows}\n\n` +
-    `## Вывод\n\nЦелевые диапазоны не достигнуты. Посадок на мель: ${summary.groundings}; ${summary.stallReasons.voyage_over_30_days} рейсов длились больше 30 игровых суток. Предлагается сначала исправить застревание автокурса у берега, затем повторить прогон и настраивать только исходные данные. Обоснование — в \`docs/decisions.md\` (T-71).\n\n` +
-    `## Ограничения\n\nБот выбирает один товар на рейс, использует последнюю увиденную цену продажи и не предсказывает будущий шум или влияние партии на цену. Сравнение с целью требует учитывать эти ограничения и застревания у берегов.\n`;
+    `## Вывод\n\nПосадок на мель: ${summary.groundings}; рейсов дольше 30 игровых суток: ${summary.longVoyages}. Отклонения от целевых диапазонов разбирать после полного прогона без застреваний, меняя только исходные данные.\n\n` +
+    `## Ограничения\n\nБот выбирает один товар на рейс, использует последнюю увиденную цену продажи и не предсказывает будущий шум или влияние партии на цену. Целевые диапазоны экономики пока не достигнуты; изменение цен оставлено для отдельной настройки после проверки исправленной навигации.\n`;
 }
 
 async function main() {

@@ -14,6 +14,7 @@
     "format": "prettier --write .",
     "data:build": "node tools/databuild/index.mjs",
     "balance:bot": "pnpm data:build && pnpm --filter @poputnogo-vetra/core build && node tools/balance-bot/index.mjs",
+    "balance:check": "pnpm data:build && pnpm --filter @poputnogo-vetra/core build && node tools/balance-bot/check.mjs",
     "art:placeholders": "node tools/placeholder-art/index.mjs",
     "map:build": "node tools/mapgen/index.mjs",
     "e2e": "playwright test"
