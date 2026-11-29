@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import type { WorldState } from '@poputnogo-vetra/core';
 import goods from '../../../../data/goods.json';
 import ports from '../../../../data/ports.json';
@@ -11,11 +12,26 @@ const portName = (id: string) => t(`ports.${id}.name` as TranslationKey);
 
 export function TradeNotes({ state }: { state: WorldState }) {
   const notes = state.player.notes;
+  const currentPortId =
+    state.player.location.kind === 'port' ? state.player.location.portId : null;
+  const [fromCurrentPort, setFromCurrentPort] = useState(false);
 
   return (
     <section class="trade-notes" aria-label={t('ui.notes.title')}>
       <h2>{t('ui.notes.title')}</h2>
       <p class="trade-notes-hint">{t('ui.notes.hint')}</p>
+      {currentPortId && (
+        <label class="trade-notes-filter">
+          <input
+            type="checkbox"
+            checked={fromCurrentPort}
+            onChange={(event) =>
+              setFromCurrentPort(event.currentTarget.checked)
+            }
+          />
+          {t('ui.notes.fromCurrentPort', { port: portName(currentPortId) })}
+        </label>
+      )}
       <div class="trade-notes-scroll">
         <table>
           <thead>
@@ -49,7 +65,10 @@ export function TradeNotes({ state }: { state: WorldState }) {
                 null,
               );
               const routes = known.flatMap((from) =>
-                from.buy === null
+                from.buy === null ||
+                (fromCurrentPort &&
+                  currentPortId !== null &&
+                  from.portId !== currentPortId)
                   ? []
                   : known
                       .filter((to) => to.portId !== from.portId)

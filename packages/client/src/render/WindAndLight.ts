@@ -12,6 +12,14 @@ const WIND_COLOR = 0xfff4d7;
 
 type Particle = { x: number; y: number; wraps: number };
 
+function scattered(index: number, salt: number): number {
+  let value = Math.imul(index + salt, 0x9e3779b1);
+  value ^= value >>> 16;
+  value = Math.imul(value, 0x85ebca6b);
+  value ^= value >>> 13;
+  return (value >>> 0) / 0x100000000;
+}
+
 /** Renders local wind and game-time lighting in screen coordinates. */
 export class WindAndLight {
   private readonly strokes: Phaser.GameObjects.Graphics;
@@ -19,8 +27,8 @@ export class WindAndLight {
   private readonly particles: Particle[] = Array.from(
     { length: PARTICLE_COUNT },
     (_, index) => ({
-      x: ((index * 0.61803398875) % 1),
-      y: ((index * 0.75487766625) % 1),
+      x: scattered(index, 17),
+      y: scattered(index, 137),
       wraps: 0,
     }),
   );
@@ -87,7 +95,7 @@ export class WindAndLight {
       ) {
         particle.wraps += 1;
         const fraction =
-          ((particle.wraps * 0.38196601125 + particle.y / height) % 1 + 1) %
+          (((particle.wraps * 0.38196601125 + particle.y / height) % 1) + 1) %
           1;
         if (Math.abs(dx) >= Math.abs(dy)) {
           particle.x = dx >= 0 ? -margin : width + margin;

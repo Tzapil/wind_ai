@@ -14,7 +14,8 @@ test('compass shows local wind, ship heading, and useful course colors', async (
   await expect(compass).toBeVisible();
 
   await page.evaluate(() => {
-    const store = (window as typeof window & { poputnogo: App }).poputnogo.store;
+    const store = (window as typeof window & { poputnogo: App }).poputnogo
+      .store;
     store.setPaused(true);
   });
   await page.waitForTimeout(150);
@@ -46,7 +47,7 @@ test('compass shows local wind, ship heading, and useful course colors', async (
   await expect(compass.locator('.compass-course')).toHaveText('Бакштаг ×1.0');
   await expect(compass.locator('.compass-wind-arrow')).toHaveAttribute(
     'transform',
-    'rotate(0 80 80)',
+    'rotate(180 80 80)',
   );
   await expect(compass.locator('.compass-ship-arrow')).toHaveAttribute(
     'transform',

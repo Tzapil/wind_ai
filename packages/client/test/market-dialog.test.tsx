@@ -86,4 +86,39 @@ describe('trade dialog', () => {
     ).toBe(true);
     expect(screen.getByRole('alert').textContent).toBe('Не хватает серебра');
   });
+
+  it('maximum selects the largest affordable batch quote', () => {
+    const state = createWorld(data, { seed: 5, playerName: 'Captain' });
+    state.player.silver = 100;
+    const expected = Array.from({ length: 100 }, (_, index) => index + 1)
+      .filter(
+        (qty) =>
+          quoteTrade(state, data, {
+            portId: 'athens',
+            goodId: 'wine',
+            side: 'buy',
+            qty,
+          }).ok,
+      )
+      .at(-1);
+    expect(expected).toBeDefined();
+    render(
+      <TradeDialog
+        state={state}
+        portId="athens"
+        goodId="wine"
+        side="buy"
+        onClose={() => {}}
+        onTrade={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Максимум' }));
+    expect(
+      (
+        screen.getByRole('spinbutton', {
+          name: 'Количество',
+        }) as HTMLInputElement
+      ).value,
+    ).toBe(String(expected));
+  });
 });
