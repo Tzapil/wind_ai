@@ -5,6 +5,7 @@
   "startProvisions": 10,
   "startMorale": 100,
   "goalSilver": 5000,
+  "pinnacePrice": 4000,
   "duty": 0.12,
   "sellFactor": 0.92,
   "batchSize": 5,
