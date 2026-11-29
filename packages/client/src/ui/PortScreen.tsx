@@ -4,6 +4,7 @@ import { asset, manifestReady } from '../assets/manifest';
 import { t, type TranslationKey } from '../i18n/t';
 import type { ClientStore } from '../store/ClientStore';
 import { MarketScreen } from './MarketScreen';
+import { PierScreen } from './PierScreen';
 
 const BACKGROUND_KEYS: Record<string, string> = {
   athens: 'port.athens.bg',
@@ -37,7 +38,7 @@ export function PortScreen({
 
   return (
     <section
-      class={`port-screen hud-surface${selected === 'market' ? ' port-screen-market' : ''}`}
+      class={`port-screen hud-surface${selected === 'market' || selected === 'pier' ? ' port-screen-market' : ''}`}
       aria-label={t('ui.port.screen')}
     >
       <div class="port-scene">
@@ -81,7 +82,8 @@ export function PortScreen({
         </button>
       </div>
       {selected === 'market' && <MarketScreen portId={portId} store={store} />}
-      {selected && selected !== 'market' && (
+      {selected === 'pier' && <PierScreen portId={portId} store={store} />}
+      {selected === 'notes' && (
         <div class="port-section" role="status">
           <strong>{t(`ui.port.${selected}`)}</strong>
           <span>{t('ui.port.sectionPending')}</span>
