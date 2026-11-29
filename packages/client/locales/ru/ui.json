@@ -50,5 +50,20 @@
   "ui.toast.aground": "Корабль сел на мель",
   "ui.toast.provisionsExhausted": "Провизия закончилась",
   "ui.toast.crewDeserted": "{count, plural, one {# матрос покинул экипаж} few {# матроса покинули экипаж} many {# матросов покинули экипаж} other {# матросов покинули экипаж}}",
-  "ui.toast.tradeProfit": "Прибыль от сделки: {amount}"
+  "ui.toast.tradeProfit": "Прибыль от сделки: {amount}",
+  "ui.port.screen": "Порт",
+  "ui.port.arrived": "Порт прибытия",
+  "ui.port.buildings": "Здания порта",
+  "ui.port.nation.neutral": "Независимый порт",
+  "ui.port.nation.ottoman": "Османская держава",
+  "ui.port.nation.italian": "Итальянские земли",
+  "ui.port.market": "Биржа",
+  "ui.port.pier": "Пристань",
+  "ui.port.notes": "Торговые заметки",
+  "ui.port.shipyard": "Верфь",
+  "ui.port.tavern": "Таверна",
+  "ui.port.townHall": "Ратуша",
+  "ui.port.comingSoon": "Появится позже",
+  "ui.port.sectionPending": "Раздел появится в следующей задаче",
+  "ui.port.leave": "Выйти в море"
 }

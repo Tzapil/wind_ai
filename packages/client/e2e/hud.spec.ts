@@ -9,6 +9,12 @@ test('HUD fits 1280×720 and controls time and sails', async ({ page }) => {
   const goal = page.locator('.hud-goal');
   const ship = page.locator('.hud-ship');
   await expect(top).toBeVisible();
+  await expect(page.getByRole('button', { name: '×2' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '×2' })).toHaveAttribute(
+    'title',
+    'Ускорение доступно только в открытом море',
+  );
+  await page.getByRole('button', { name: 'Выйти в море' }).click();
   await expect(goal).toContainText('5 000 серебра');
   await expect(ship).toContainText('8 / 12');
   await expect(ship).toContainText('10 / 60');
@@ -45,18 +51,7 @@ test('HUD fits 1280×720 and controls time and sails', async ({ page }) => {
           .value!.tick,
     ),
   ).toBe(frozenTick);
-  await expect(page.getByRole('button', { name: '×2' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: '×2' })).toHaveAttribute(
-    'title',
-    'Ускорение доступно только в открытом море',
-  );
   await pause.click();
-
-  await page.evaluate(() =>
-    (window as typeof window & { poputnogo: App }).poputnogo.store.dispatch({
-      type: 'LeavePort',
-    }),
-  );
   await expect(page.getByRole('button', { name: '×2' })).toBeEnabled();
   await page.getByRole('button', { name: '×2' }).click();
   await expect(page.getByRole('button', { name: '×2' })).toHaveAttribute(
@@ -77,6 +72,7 @@ test('HUD fits 1280×720 and controls time and sails', async ({ page }) => {
 
 test('shows goal completion and event toasts', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Выйти в море' }).click();
   await expect(page.locator('.hud-goal')).toBeVisible();
   await page.evaluate(() => {
     const store = (window as typeof window & { poputnogo: App }).poputnogo

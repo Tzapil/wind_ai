@@ -7,6 +7,7 @@ import { formatGameDate, formatNumber, formatSilver } from '../i18n/format';
 import { t, type TranslationKey } from '../i18n/t';
 import type { ClientStore } from '../store/ClientStore';
 import { Compass } from './Compass';
+import { PortScreen } from './PortScreen';
 
 const TICKS_PER_DAY = 24 * 25;
 const TOAST_DURATION_MS = 4000;
@@ -79,6 +80,8 @@ export function App({
   const { state } = snapshot;
   const ship = state.player.ship;
   const atSea = state.player.location.kind === 'sea';
+  const portId =
+    state.player.location.kind === 'port' ? state.player.location.portId : null;
   const holdUsed =
     ship.provisions + ship.cargo.reduce((sum, lot) => sum + lot.qty, 0);
   const provisionDays = Math.floor(
@@ -127,126 +130,145 @@ export function App({
         </button>
       </header>
 
-      <aside class="hud-goal hud-surface" aria-label={t('ui.hud.goalLabel')}>
-        <div class="hud-section-title">{t('ui.hud.goalLabel')}</div>
-        <p>
-          {t('ui.hud.goalDescription', {
-            amount: formatSilver(balance.goalSilver),
-            price: formatNumber(balance.pinnacePrice),
-          })}
-        </p>
-        <div class="hud-goal-values">
-          <strong>{formatSilver(state.player.silver)}</strong>
-          <span>{formatSilver(balance.goalSilver)}</span>
-        </div>
-        <div
-          class="hud-meter"
-          role="progressbar"
-          aria-label={t('ui.hud.goalLabel')}
-          aria-valuemin={0}
-          aria-valuemax={balance.goalSilver}
-          aria-valuenow={Math.min(state.player.silver, balance.goalSilver)}
-        >
-          <div
-            class="hud-meter-fill"
-            style={{
-              width: `${Math.min(100, (state.player.silver / balance.goalSilver) * 100)}%`,
-            }}
-          />
-        </div>
-        {goalReached && !goalDismissed && (
-          <div class="hud-goal-complete" role="status">
-            <strong>{t('ui.hud.goalReached')}</strong>
-            <button onClick={() => setGoalDismissed(true)} type="button">
-              {t('ui.hud.continueVoyage')}
-            </button>
-          </div>
-        )}
-      </aside>
-
-      <section class="hud-ship hud-surface" aria-label={t('ui.hud.ship')}>
-        <div class="hud-section-title">{t('ui.hud.ship')}</div>
-        <div class="hud-ship-grid">
-          <div class="hud-stat">
-            <span>{t('ui.hud.speed')}</span>
-            <strong>
-              {t('ui.hud.knots', { value: ship.speedKn.toFixed(1) })}
-            </strong>
-          </div>
-          <div class="hud-stat">
-            <span>{t('ui.hud.crew')}</span>
-            <strong>
-              {t('ui.hud.ratio', {
-                current: ship.crew,
-                maximum: shipDef.crewMax,
+      {atSea ? (
+        <>
+          <aside
+            class="hud-goal hud-surface"
+            aria-label={t('ui.hud.goalLabel')}
+          >
+            <div class="hud-section-title">{t('ui.hud.goalLabel')}</div>
+            <p>
+              {t('ui.hud.goalDescription', {
+                amount: formatSilver(balance.goalSilver),
+                price: formatNumber(balance.pinnacePrice),
               })}
-            </strong>
-          </div>
-          <div class="hud-stat">
-            <span>{t('ui.hud.morale')}</span>
-            <strong>{t('ui.hud.percent', { value: ship.morale })}</strong>
-          </div>
-          <div class="hud-stat">
-            <span>{t('ui.hud.hull')}</span>
-            <strong>
-              {t('ui.hud.ratio', { current: ship.hull, maximum: shipDef.hull })}
-            </strong>
-          </div>
-        </div>
-        <div class="hud-sails">
-          <span>{t('ui.hud.sails')}</span>
-          <div class="hud-button-group">
-            {([0, 1, 2] as const).map((level) => (
-              <button
-                key={level}
-                class={ship.sails === level ? 'selected' : ''}
-                aria-pressed={ship.sails === level}
-                disabled={!atSea}
-                onClick={() => store.dispatch({ type: 'SetSails', level })}
-                type="button"
-              >
-                {t(`ui.hud.sails${level}`)}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div class="hud-hold-heading">
-          <span>{t('ui.hud.hold')}</span>
-          <strong>
-            {t('ui.hud.ratio', { current: holdUsed, maximum: shipDef.hold })}
-          </strong>
-        </div>
-        <div
-          class="hud-meter hud-hold-meter"
-          role="progressbar"
-          aria-label={t('ui.hud.hold')}
-          aria-valuemin={0}
-          aria-valuemax={shipDef.hold}
-          aria-valuenow={holdUsed}
-        >
-          <div
-            class="hud-meter-fill"
-            style={{
-              width: `${Math.min(100, (holdUsed / shipDef.hold) * 100)}%`,
-            }}
-          />
-          <div
-            class="hud-hold-mark"
-            style={{ left: `${balance.overload.freeUntil * 100}%` }}
-            title={t('ui.hud.holdThreshold')}
-          />
-        </div>
-        <div
-          class={
-            provisionDays <= 2 ? 'hud-provisions critical' : 'hud-provisions'
-          }
-        >
-          <span>{t('ui.hud.provisions')}</span>
-          <strong>{t('ui.hud.provisionDays', { count: provisionDays })}</strong>
-        </div>
-      </section>
+            </p>
+            <div class="hud-goal-values">
+              <strong>{formatSilver(state.player.silver)}</strong>
+              <span>{formatSilver(balance.goalSilver)}</span>
+            </div>
+            <div
+              class="hud-meter"
+              role="progressbar"
+              aria-label={t('ui.hud.goalLabel')}
+              aria-valuemin={0}
+              aria-valuemax={balance.goalSilver}
+              aria-valuenow={Math.min(state.player.silver, balance.goalSilver)}
+            >
+              <div
+                class="hud-meter-fill"
+                style={{
+                  width: `${Math.min(100, (state.player.silver / balance.goalSilver) * 100)}%`,
+                }}
+              />
+            </div>
+            {goalReached && !goalDismissed && (
+              <div class="hud-goal-complete" role="status">
+                <strong>{t('ui.hud.goalReached')}</strong>
+                <button onClick={() => setGoalDismissed(true)} type="button">
+                  {t('ui.hud.continueVoyage')}
+                </button>
+              </div>
+            )}
+          </aside>
 
-      <Compass state={state} />
+          <section class="hud-ship hud-surface" aria-label={t('ui.hud.ship')}>
+            <div class="hud-section-title">{t('ui.hud.ship')}</div>
+            <div class="hud-ship-grid">
+              <div class="hud-stat">
+                <span>{t('ui.hud.speed')}</span>
+                <strong>
+                  {t('ui.hud.knots', { value: ship.speedKn.toFixed(1) })}
+                </strong>
+              </div>
+              <div class="hud-stat">
+                <span>{t('ui.hud.crew')}</span>
+                <strong>
+                  {t('ui.hud.ratio', {
+                    current: ship.crew,
+                    maximum: shipDef.crewMax,
+                  })}
+                </strong>
+              </div>
+              <div class="hud-stat">
+                <span>{t('ui.hud.morale')}</span>
+                <strong>{t('ui.hud.percent', { value: ship.morale })}</strong>
+              </div>
+              <div class="hud-stat">
+                <span>{t('ui.hud.hull')}</span>
+                <strong>
+                  {t('ui.hud.ratio', {
+                    current: ship.hull,
+                    maximum: shipDef.hull,
+                  })}
+                </strong>
+              </div>
+            </div>
+            <div class="hud-sails">
+              <span>{t('ui.hud.sails')}</span>
+              <div class="hud-button-group">
+                {([0, 1, 2] as const).map((level) => (
+                  <button
+                    key={level}
+                    class={ship.sails === level ? 'selected' : ''}
+                    aria-pressed={ship.sails === level}
+                    disabled={!atSea}
+                    onClick={() => store.dispatch({ type: 'SetSails', level })}
+                    type="button"
+                  >
+                    {t(`ui.hud.sails${level}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div class="hud-hold-heading">
+              <span>{t('ui.hud.hold')}</span>
+              <strong>
+                {t('ui.hud.ratio', {
+                  current: holdUsed,
+                  maximum: shipDef.hold,
+                })}
+              </strong>
+            </div>
+            <div
+              class="hud-meter hud-hold-meter"
+              role="progressbar"
+              aria-label={t('ui.hud.hold')}
+              aria-valuemin={0}
+              aria-valuemax={shipDef.hold}
+              aria-valuenow={holdUsed}
+            >
+              <div
+                class="hud-meter-fill"
+                style={{
+                  width: `${Math.min(100, (holdUsed / shipDef.hold) * 100)}%`,
+                }}
+              />
+              <div
+                class="hud-hold-mark"
+                style={{ left: `${balance.overload.freeUntil * 100}%` }}
+                title={t('ui.hud.holdThreshold')}
+              />
+            </div>
+            <div
+              class={
+                provisionDays <= 2
+                  ? 'hud-provisions critical'
+                  : 'hud-provisions'
+              }
+            >
+              <span>{t('ui.hud.provisions')}</span>
+              <strong>
+                {t('ui.hud.provisionDays', { count: provisionDays })}
+              </strong>
+            </div>
+          </section>
+
+          <Compass state={state} />
+        </>
+      ) : portId ? (
+        <PortScreen key={portId} portId={portId} store={store} />
+      ) : null}
 
       <div class="hud-toasts" aria-live="polite" aria-atomic="false">
         {store.notice.value && (
@@ -260,9 +282,11 @@ export function App({
           </div>
         ))}
       </div>
-      <button class="return-to-ship" onClick={onReturnToShip} type="button">
-        {t('ui.camera.returnToShip')}
-      </button>
+      {atSea && (
+        <button class="return-to-ship" onClick={onReturnToShip} type="button">
+          {t('ui.camera.returnToShip')}
+        </button>
+      )}
       {menuOpen && (
         <div class="hud-menu-backdrop">
           <section
