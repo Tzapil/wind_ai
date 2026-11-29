@@ -422,6 +422,112 @@ body {
 .pier-warning {
   color: #f0d8a0;
 }
+
+.trade-notes {
+  min-width: 0;
+  padding: 0 12px 12px;
+  color: #f3ecda;
+}
+
+.trade-notes h2 {
+  margin: 0 0 4px;
+  font:
+    700 18px 'PT Serif',
+    serif;
+}
+
+.trade-notes-hint {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #e8d9b6;
+}
+
+.trade-notes-scroll {
+  max-height: min(405px, calc(100vh - 285px));
+  overflow: auto;
+}
+
+.trade-notes table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: separate;
+  border-spacing: 2px;
+  table-layout: fixed;
+  font-size: 12px;
+}
+
+.trade-notes th,
+.trade-notes td {
+  padding: 6px;
+  border: 1px solid #536a66;
+  background: #1c343c;
+  text-align: left;
+  vertical-align: top;
+}
+
+.trade-notes thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #314849;
+}
+
+.trade-notes th:first-child {
+  width: 190px;
+}
+
+.trade-notes tbody th strong,
+.trade-notes tbody th small,
+.trade-notes td span,
+.trade-notes td small {
+  display: block;
+}
+
+.trade-notes small {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #c1cfc4;
+}
+
+.trade-notes td .trade-notes-best {
+  border-radius: 3px;
+  background: #477856;
+  color: #fff8d8;
+  font-weight: 700;
+}
+
+.trade-notes-unknown {
+  color: #b2bcb7;
+}
+
+.trade-notes-backdrop {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: #061d23b8;
+}
+
+.trade-notes-dialog {
+  width: min(1060px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 16px;
+}
+
+.trade-notes-dialog .trade-notes {
+  padding: 0;
+}
+
+.trade-notes-dialog .trade-notes-scroll {
+  max-height: calc(100vh - 135px);
+}
+
+.trade-notes-close {
+  float: right;
+}
+
 .market-column {
   min-width: 0;
   display: flex;

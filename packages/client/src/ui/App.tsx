@@ -8,6 +8,7 @@ import { t, type TranslationKey } from '../i18n/t';
 import type { ClientStore } from '../store/ClientStore';
 import { Compass } from './Compass';
 import { PortScreen } from './PortScreen';
+import { TradeNotes } from './TradeNotes';
 
 const TICKS_PER_DAY = 24 * 25;
 const TOAST_DURATION_MS = 4000;
@@ -42,6 +43,7 @@ export function App({
 }) {
   const snapshot = store.snapshot.value;
   const [menuOpen, setMenuOpen] = useState(false);
+  const [bookOpen, setBookOpen] = useState(false);
   const [goalDismissed, setGoalDismissed] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextToastId = useRef(0);
@@ -121,6 +123,11 @@ export function App({
             </button>
           ))}
         </div>
+        {atSea && (
+          <button onClick={() => setBookOpen(true)} type="button">
+            {t('ui.notes.book')}
+          </button>
+        )}
         <button
           class="hud-menu-button"
           onClick={() => setMenuOpen(true)}
@@ -300,6 +307,26 @@ export function App({
               {t('ui.hud.continueVoyage')}
             </button>
           </section>
+        </div>
+      )}
+      {atSea && bookOpen && (
+        <div class="trade-notes-backdrop" onClick={() => setBookOpen(false)}>
+          <div
+            class="trade-notes-dialog hud-surface"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('ui.notes.book')}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              class="trade-notes-close"
+              onClick={() => setBookOpen(false)}
+              type="button"
+            >
+              {t('ui.market.close')}
+            </button>
+            <TradeNotes state={state} />
+          </div>
         </div>
       )}
     </main>
