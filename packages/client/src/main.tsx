@@ -19,6 +19,7 @@ document.title = t('ui.title');
 const store = new ClientStore();
 const saves = new BrowserSaves(store);
 const game = createGame(gameRoot, store);
+store.newGame(1, t('ui.hud.defaultCaptain'));
 void saves.refreshSlots().catch(() => {
   saves.error.value = t('ui.save.loadError');
 });

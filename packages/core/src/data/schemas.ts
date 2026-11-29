@@ -96,6 +96,7 @@ export const BalanceSchema = z.strictObject({
   startProvisions: whole,
   startMorale: whole,
   goalSilver: positive,
+  pinnacePrice: positive,
   duty: fraction,
   sellFactor: fraction,
   batchSize: positive,

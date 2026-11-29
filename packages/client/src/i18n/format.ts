@@ -19,12 +19,12 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'UTC',
 });
 
-function spacedNumber(value: number): string {
+export function formatNumber(value: number): string {
   return numberFormatter.format(value).replace(/[\u00a0\u202f]/g, ' ');
 }
 
 export function formatSilver(amount: number): string {
-  return `${spacedNumber(amount)} ${t('ui.silver', { count: amount })}`;
+  return `${formatNumber(amount)} ${t('ui.silver', { count: amount })}`;
 }
 
 export function formatGameDate(time: GameDateTime): string {
