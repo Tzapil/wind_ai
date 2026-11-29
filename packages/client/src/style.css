@@ -330,6 +330,196 @@ body {
   color: #e5ddc9;
 }
 
+.port-screen-market .port-scene {
+  height: 88px;
+  min-height: 88px;
+}
+.port-screen-market .port-heading {
+  padding: 8px 18px;
+}
+.port-screen-market .port-heading h1 {
+  font-size: 22px;
+}
+.port-screen-market .port-heading p {
+  display: none;
+}
+.port-screen-market .port-actions {
+  padding: 8px 12px;
+}
+.port-screen-market .port-buildings {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.port-screen-market .port-buildings button {
+  font-size: 12px;
+  padding: 5px;
+}
+.port-screen-market .port-leave {
+  min-width: 110px;
+}
+.market-screen {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 12px;
+  padding: 0 12px 12px;
+  height: min(445px, calc(100vh - 245px));
+  color: #f3ecda;
+}
+.market-column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.market-column h2 {
+  font:
+    700 18px 'PT Serif',
+    serif;
+  margin: 4px 0 8px;
+}
+.market-list {
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 4px;
+}
+.market-row,
+.market-cargo-row {
+  background: #1c343c;
+  border: 1px solid #536a66;
+  border-radius: 4px;
+  padding: 7px;
+}
+.market-row {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(145px, 1.4fr) 90px auto auto;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.market-row-name,
+.market-prices,
+.market-cargo-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.market-role {
+  font-size: 11px;
+  color: #b9c9bc;
+}
+.market-role.producer {
+  color: #a9dfa0;
+}
+.market-role.consumer {
+  color: #f5c18d;
+}
+.market-row svg {
+  width: 80px;
+  height: 30px;
+  color: #9ecdb3;
+}
+.market-row button,
+.market-cargo-row button {
+  padding: 4px 6px;
+  font-size: 12px;
+}
+.market-cargo-row button {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.market-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #07151abf;
+  z-index: 50;
+}
+.market-dialog {
+  width: min(580px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 18px;
+  color: #f3ecda;
+}
+.market-dialog-heading,
+.market-dialog-sides,
+.market-qty-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.market-dialog-heading h2 {
+  margin: 0;
+  font:
+    700 24px 'PT Serif',
+    serif;
+}
+.market-dialog-heading button {
+  font-size: 20px;
+}
+.market-dialog-sides {
+  margin: 10px 0;
+}
+.market-qty-label {
+  display: block;
+  margin-bottom: 5px;
+}
+.market-qty-controls input {
+  width: 75px;
+  text-align: center;
+}
+.market-dialog input[type='range'] {
+  width: 100%;
+  margin: 12px 0;
+}
+.market-quote-batches {
+  max-height: 145px;
+  overflow: auto;
+}
+.market-quote-batches table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+}
+.market-quote-batches th,
+.market-quote-batches td {
+  padding: 3px 8px;
+  border-bottom: 1px solid #51635e;
+}
+.market-quote-summary,
+.market-notes,
+.market-hold {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+.profit-positive {
+  color: #9bdfaa;
+}
+.profit-negative,
+.market-reject,
+.market-hold strong {
+  color: #ff9f91;
+}
+.market-hold-track {
+  height: 8px;
+  background: #405253;
+  border-radius: 4px;
+}
+.market-hold-track div {
+  height: 100%;
+  background: #a6c6ad;
+  border-radius: 4px;
+}
+.market-submit {
+  margin-top: 14px;
+  width: 100%;
+}
+
 .hud-compass {
   position: absolute;
   left: 422px;

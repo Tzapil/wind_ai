@@ -3,6 +3,7 @@ import ports from '../../../../data/ports.json';
 import { asset, manifestReady } from '../assets/manifest';
 import { t, type TranslationKey } from '../i18n/t';
 import type { ClientStore } from '../store/ClientStore';
+import { MarketScreen } from './MarketScreen';
 
 const BACKGROUND_KEYS: Record<string, string> = {
   athens: 'port.athens.bg',
@@ -35,7 +36,10 @@ export function PortScreen({
   const background = manifestReady.value ? asset(backgroundKey).url : undefined;
 
   return (
-    <section class="port-screen hud-surface" aria-label={t('ui.port.screen')}>
+    <section
+      class={`port-screen hud-surface${selected === 'market' ? ' port-screen-market' : ''}`}
+      aria-label={t('ui.port.screen')}
+    >
       <div class="port-scene">
         {background && <img src={background} alt="" />}
         <div class="port-heading">
@@ -76,7 +80,8 @@ export function PortScreen({
           {t('ui.port.leave')}
         </button>
       </div>
-      {selected && (
+      {selected === 'market' && <MarketScreen portId={portId} store={store} />}
+      {selected && selected !== 'market' && (
         <div class="port-section" role="status">
           <strong>{t(`ui.port.${selected}`)}</strong>
           <span>{t('ui.port.sectionPending')}</span>

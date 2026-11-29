@@ -17,7 +17,7 @@ export default defineConfig({
       {
         test: {
           name: 'client',
-          include: ['packages/client/test/**/*.test.ts'],
+          include: ['packages/client/test/**/*.test.{ts,tsx}'],
           environment: 'happy-dom',
           benchmark: { include: [] },
         },

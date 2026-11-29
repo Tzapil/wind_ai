@@ -10,10 +10,16 @@ import { clamp } from './util/math.js';
 import { chance, uniform } from './util/rng.js';
 
 type TradeSide = QuoteRequest['side'];
+type MarketData = {
+  goods: GameData['goods'];
+  ports: Pick<GameData['ports'][number], 'id' | 'market'>[];
+  ships: Pick<GameData['ships'][number], 'id' | 'hold'>[];
+  balance: GameData['balance'];
+};
 
 /** Returns the unit price for a good at a given port stock. */
 export function unitPrice(
-  data: GameData,
+  data: MarketData,
   portId: string,
   goodId: string,
   stock: number,
@@ -65,7 +71,7 @@ export function recordPriceNote(
 /** Quotes a trade without changing the world or its random streams. */
 export function quoteTrade(
   state: WorldState,
-  data: GameData,
+  data: MarketData,
   request: QuoteRequest,
 ): TradeQuote {
   const ship = state.player.ship;
