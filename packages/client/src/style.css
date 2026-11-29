@@ -860,3 +860,57 @@ body {
 .menu-file {
   display: none;
 }
+
+.dev-panel {
+  pointer-events: auto;
+  position: absolute;
+  right: 12px;
+  top: 76px;
+  z-index: 45;
+  width: 340px;
+  max-height: calc(100vh - 92px);
+  overflow: auto;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.dev-panel-header,
+.dev-panel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dev-panel-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: end;
+}
+
+.dev-panel-grid label {
+  display: grid;
+  gap: 3px;
+}
+
+.dev-panel-grid input,
+.dev-panel-grid select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px;
+}
+
+.dev-panel-stats {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  margin: 0;
+}
+
+.dev-panel-stats dd {
+  margin: 0;
+  text-align: right;
+}

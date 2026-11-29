@@ -7,7 +7,7 @@ const SNAPSHOT_MS = 100;
 /** Converts presentation time into a bounded fraction of one simulation tick. */
 export function shipInterpolationAlpha(
   elapsedMs: number,
-  timeScale: 1 | 2 | 4,
+  timeScale: 1 | 2 | 4 | 16 | 64,
 ): number {
   return Math.max(0, Math.min(1, elapsedMs / (SNAPSHOT_MS / timeScale)));
 }

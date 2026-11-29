@@ -48,6 +48,23 @@ const data: GameData = {
 };
 
 describe('simulation scaffold', () => {
+  it('applies developer commands through step and replays them exactly', () => {
+    const first = createWorld(data, { seed: 42, playerName: 'Captain' });
+    const second = createWorld(data, { seed: 42, playerName: 'Captain' });
+    const commands = [
+      { type: 'DevAddSilver', amount: 300 },
+      { type: 'DevSetWind', regionId: 'aegean', fromDeg: 75 },
+      { type: 'DevTeleport', portId: 'venice' },
+    ] as const;
+    const events = step(first, commands, data);
+    expect(events).toContainEqual({ type: 'PortEntered', portId: 'venice' });
+    expect(first.player.silver).toBe(data.balance.startSilver + 300);
+    expect(first.player.location).toEqual({ kind: 'port', portId: 'venice' });
+    expect(first.wind.regions.aegean?.fromDeg).toBe(75);
+    expect(step(second, commands, data)).toEqual(events);
+    expect(hashState(second)).toBe(hashState(first));
+  });
+
   it('emits DayStarted only at midnight', () => {
     const world = createWorld(data, { seed: 42, playerName: 'Captain' });
     for (let tick = world.tick + 1; tick < 600; tick += 1) {
@@ -113,7 +130,7 @@ describe('simulation scaffold', () => {
         [
           { type: 'BuyProvisions', qty: 0 },
           { type: 'SetSails', level: 1 },
-          { type: 'DevAddSilver', amount: 100 },
+          { type: 'DevAddSilver', amount: -100 },
         ],
         data,
       ),
@@ -131,7 +148,7 @@ describe('simulation scaffold', () => {
       {
         type: 'CommandRejected',
         command: 'DevAddSilver',
-        reason: 'dev_disabled',
+        reason: 'invalid_command',
       },
     ]);
     expect(world.tick).toBe(201);

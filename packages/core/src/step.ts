@@ -10,7 +10,7 @@ import { TICKS_PER_DAY, gameTimeOf } from './time.js';
 import { advanceWind, changeDailyWind } from './wind.js';
 import { findRoute } from './nav/pathfinding.js';
 import { advanceShip } from './movement.js';
-import { advanceMarkets } from './market.js';
+import { advanceMarkets, recordPriceNote } from './market.js';
 import { applyTrade } from './trading.js';
 import {
   advanceProvisions,
@@ -167,22 +167,48 @@ function applyCommand(
     case 'BuyProvisions':
     case 'SellProvisions':
       return applyPortCommand(state, command, data);
-    case 'DevTeleport':
-      if (!data.ports.some((port) => port.id === command.portId))
-        return rejection(command, 'unknown_port');
-      break;
+    case 'DevTeleport': {
+      const port = data.ports.find((item) => item.id === command.portId);
+      if (!port) return rejection(command, 'unknown_port');
+      state.player.location = { kind: 'port', portId: port.id };
+      Object.assign(ship, {
+        x: port.anchorage.x,
+        y: port.anchorage.y,
+        heading: port.exitHeading,
+        speedKn: 0,
+        sails: 0,
+        anchored: true,
+        steer: 0,
+        route: [],
+        routePortId: null,
+        routeLegStart: null,
+        tackSide: 0,
+        aground: false,
+      });
+      recordPriceNote(state, data, port.id);
+      return { type: 'PortEntered', portId: port.id };
+    }
     case 'BuyGoods':
     case 'SellGoods':
       if (!data.goods.some((good) => good.id === command.goodId))
         return rejection(command, 'unknown_good');
       return applyTrade(state, command, data);
-    case 'DevSetWind':
+    case 'DevSetWind': {
+      const region = state.wind.regions[command.regionId];
+      if (!region) return rejection(command, 'invalid_command');
+      region.fromDeg = command.fromDeg;
+      region.targetFromDeg = command.fromDeg;
+      region.transitionLeft = 0;
+      return { type: 'WindChanged', regionId: command.regionId, fromDeg: command.fromDeg };
+    }
     case 'DevAddSilver':
-      break;
+      if (!Number.isSafeInteger(state.player.silver + command.amount))
+        return rejection(command, 'invalid_qty');
+      state.player.silver += command.amount;
+      return;
     default:
       break;
   }
-  if (command.type.startsWith('Dev')) return rejection(command, 'dev_disabled');
   return rejection(command, 'not_implemented');
 }
 

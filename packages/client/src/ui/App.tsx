@@ -8,6 +8,7 @@ import { t, type TranslationKey } from '../i18n/t';
 import type { ClientStore } from '../store/ClientStore';
 import type { BrowserSaves } from '../store/BrowserSaves';
 import { Compass } from './Compass';
+import { DevPanel } from './DevPanel';
 import { GameMenu } from './GameMenu';
 import { PortScreen } from './PortScreen';
 import { TradeNotes } from './TradeNotes';
@@ -40,10 +41,12 @@ export function App({
   store,
   saves,
   onReturnToShip,
+  getFps,
 }: {
   store: ClientStore;
   saves: BrowserSaves;
   onReturnToShip: () => void;
+  getFps: () => number;
 }) {
   const snapshot = store.snapshot.value;
   const [mode, setMode] = useState<'main' | 'game' | 'play'>('main');
@@ -53,10 +56,24 @@ export function App({
   snapshotRef.current = snapshot;
   const wasPaused = useRef(false);
   const [bookOpen, setBookOpen] = useState(false);
+  const [debugOpen, setDebugOpen] = useState(new URLSearchParams(window.location.search).get('debug') === '1');
   const [goalDismissed, setGoalDismissed] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextToastId = useRef(0);
   const toastTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const toggleDebug = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (event.code !== 'Backquote' || modeRef.current !== 'play' || event.repeat ||
+        (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))) return;
+      event.preventDefault();
+      setDebugOpen((open) => !open);
+    };
+    window.addEventListener('keydown', toggleDebug);
+    return () => window.removeEventListener('keydown', toggleDebug);
+  }, []);
 
   useEffect(() => {
     if (!snapshot) {
@@ -355,6 +372,9 @@ export function App({
         <button class="return-to-ship" onClick={onReturnToShip} type="button">
           {t('ui.camera.returnToShip')}
         </button>
+      )}
+      {debugOpen && mode === 'play' && (
+        <DevPanel store={store} getFps={getFps} onClose={() => setDebugOpen(false)} />
       )}
       {menu}
       {atSea && bookOpen && (

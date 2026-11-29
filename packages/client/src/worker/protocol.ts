@@ -24,9 +24,10 @@ export const workerRequestSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('control'),
     paused: z.boolean().optional(),
-    timeScale: z.union([z.literal(1), z.literal(2), z.literal(4)]).optional(),
+    timeScale: z.union([z.literal(1), z.literal(2), z.literal(4), z.literal(16), z.literal(64)]).optional(),
   }),
   z.strictObject({ type: z.literal('requestSave') }),
+  z.strictObject({ type: z.literal('requestReplayPackage') }),
   z.strictObject({
     type: z.literal('debugView'),
     navgrid: z.boolean().optional(),
@@ -36,6 +37,23 @@ export const workerRequestSchema = z.discriminatedUnion('type', [
 
 export type WorkerRequest = z.infer<typeof workerRequestSchema>;
 export type DataUrls = z.infer<typeof dataUrlsSchema>;
+export type DebugInfo = {
+  hash: string;
+  stepAvgMs: number;
+  stepMaxMs: number;
+  pathMs: number;
+  navgrid: boolean;
+  paths: boolean;
+  grid?: { cellKm: number; width: number; height: number; originX: number; originY: number; bits: Uint8Array };
+};
+export type ReplayPackage = {
+  format: 'poputnogo-vetra-replay';
+  seed: number;
+  initialSave: SaveFile;
+  commandLog: { tick: number; command: import('@poputnogo-vetra/core').Command }[];
+  save: SaveFile;
+  finalHash: string;
+};
 
 export type WorkerResponse =
   | { type: 'ready' }
@@ -47,4 +65,6 @@ export type WorkerResponse =
       at: number;
     }
   | { type: 'saveData'; save: SaveFile }
+  | { type: 'debugInfo'; info: DebugInfo }
+  | { type: 'replayPackage'; bundle: ReplayPackage }
   | { type: 'error'; message: string };
