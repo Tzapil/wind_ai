@@ -1,3 +1,4 @@
+import { startGame } from './start-game';
 import { expect, test } from '@playwright/test';
 import type { BrowserSaves } from '../src/store/BrowserSaves';
 import type { ClientStore } from '../src/store/ClientStore';
@@ -9,7 +10,7 @@ type DebugWindow = Window & {
 test('a worker world survives a browser slot save and load', async ({
   page,
 }) => {
-  await page.goto('/');
+  await startGame(page);
   await page.evaluate(() => {
     (window as DebugWindow).poputnogo.store.newGame(42, 'Капитан');
   });

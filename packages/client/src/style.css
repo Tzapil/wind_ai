@@ -803,10 +803,13 @@ body {
   display: grid;
   place-items: center;
   background: #061d2388;
+  z-index: 50;
 }
 
 .hud-menu {
-  width: 260px;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
   padding: 24px;
   text-align: center;
 }
@@ -816,4 +819,44 @@ body {
   font:
     700 22px 'PT Serif',
     serif;
+}
+
+.menu-actions,
+.menu-slots,
+.hud-menu form {
+  display: grid;
+  gap: 10px;
+}
+
+.hud-menu label {
+  text-align: left;
+}
+
+.hud-menu input:not([type='file']) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px;
+  font: inherit;
+}
+
+.menu-slots button {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+}
+
+.menu-slots span {
+  font-size: 12px;
+}
+
+.menu-back {
+  margin-top: 14px;
+}
+
+.menu-error {
+  color: #ffb6a3;
+}
+
+.menu-file {
+  display: none;
 }

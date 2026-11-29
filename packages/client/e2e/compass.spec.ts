@@ -1,3 +1,4 @@
+import { startGame } from './start-game';
 import { expect, test } from '@playwright/test';
 
 type App = { store: import('../src/store/ClientStore').ClientStore };
@@ -6,7 +7,7 @@ test('compass shows local wind, ship heading, and useful course colors', async (
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/');
+  await startGame(page);
   await page.getByRole('button', { name: 'Выйти в море' }).click();
   await expect(page.locator('.port-screen')).toHaveCount(0);
   const compass = page.getByRole('complementary', { name: 'Компас' });

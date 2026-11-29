@@ -1,3 +1,4 @@
+import { startGame } from './start-game';
 import { expect, test } from '@playwright/test';
 
 test.use({ deviceScaleFactor: 2 });
@@ -5,7 +6,7 @@ test.use({ deviceScaleFactor: 2 });
 test('loads manifest textures and all sail frames before the sea scene starts', async ({
   page,
 }) => {
-  await page.goto('/');
+  await startGame(page);
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -31,7 +32,7 @@ test('loads manifest textures and all sail frames before the sea scene starts', 
 });
 
 test('shows a fullscreen canvas and localized HUD', async ({ page }) => {
-  await page.goto('/');
+  await startGame(page);
   await expect(page.locator('#game canvas')).toBeVisible();
   await expect(page.locator('.hud-brand')).toHaveText('Попутного ветра');
   await expect(page).toHaveTitle('Попутного ветра');
@@ -47,7 +48,7 @@ test('shows a fullscreen canvas and localized HUD', async ({ page }) => {
 test('resizes at device pixel ratio and routes clicks around the panel', async ({
   page,
 }) => {
-  await page.goto('/');
+  await startGame(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   const canvas = page.locator('#game canvas');
   await expect(canvas).toHaveJSProperty('width', 2560);

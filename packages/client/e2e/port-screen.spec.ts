@@ -1,3 +1,4 @@
+import { startGame } from './start-game';
 import { expect, test } from '@playwright/test';
 
 type App = { store: import('../src/store/ClientStore').ClientStore };
@@ -6,7 +7,7 @@ test('port screen shows port and nation, opens building placeholders, and leaves
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/');
+  await startGame(page);
   const screen = page.getByRole('region', { name: 'Порт' });
   await expect(screen).toBeVisible();
   await expect(

@@ -1,10 +1,11 @@
+import { startGame } from './start-game';
 import { expect, test } from '@playwright/test';
 
 test('follows the ship, zooms at the cursor, pans within the map, and returns', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/');
+  await startGame(page);
   await expect
     .poll(() =>
       page.evaluate(() =>
