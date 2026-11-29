@@ -6,6 +6,7 @@ export { findRoute, hasLineOfSight } from './nav/pathfinding.js';
 export { gameTimeOf } from './time.js';
 export type { GameTime } from './time.js';
 export * from './util/math.js';
+export { project } from './util/geo.js';
 export * from './util/rng.js';
 export { hashState } from './util/hash.js';
 export { createWorld } from './world.js';

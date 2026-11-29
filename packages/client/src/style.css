@@ -248,6 +248,93 @@ body {
   color: #ff8980;
 }
 
+.hud-compass {
+  position: absolute;
+  left: 422px;
+  bottom: 12px;
+  width: 180px;
+  padding: 10px 12px 12px;
+  text-align: center;
+}
+
+.hud-compass .hud-section-title {
+  margin-bottom: 2px;
+}
+
+.hud-compass svg {
+  display: block;
+  width: 160px;
+  height: 160px;
+  margin: auto;
+}
+
+.compass-disc {
+  fill: #16282d;
+  stroke: #dac397;
+  stroke-width: 2;
+}
+
+.compass-north {
+  fill: #fff2d4;
+  font:
+    700 12px 'PT Sans',
+    sans-serif;
+}
+
+.compass-wind-arrow path {
+  fill: #9fe9ff;
+  stroke: #173644;
+  stroke-width: 1.5;
+}
+
+.compass-ship-arrow path:first-child {
+  fill: #ffe4a2;
+  stroke: #3d3226;
+  stroke-width: 2;
+}
+
+.compass-ship-arrow path:nth-child(2) {
+  fill: none;
+  stroke: #594132;
+  stroke-width: 2;
+}
+
+.compass-center {
+  fill: #fff9e8;
+}
+
+.compass-key {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  font-size: 12px;
+}
+
+.compass-key-ship::before,
+.compass-key-wind::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.compass-key-ship::before {
+  background: #ffe4a2;
+}
+
+.compass-key-wind::before {
+  background: #9fe9ff;
+}
+
+.compass-course {
+  display: block;
+  margin-top: 5px;
+  white-space: nowrap;
+}
+
 .hud-toasts {
   position: absolute;
   top: 82px;
