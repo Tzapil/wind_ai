@@ -5,6 +5,7 @@ import { isWater, toCell, toWorld } from './navgrid.js';
 const SQRT2 = Math.SQRT2;
 const LAND_TARGET_RADIUS_KM = 20;
 const SEARCH_PADDING_CELLS = 25;
+const NEAR_SHORE_COST_MULTIPLIER = 3;
 const NEIGHBORS = [
   [-1, -1],
   [0, -1],
@@ -133,7 +134,7 @@ function searchRoute(
     return null;
   const goal = nearestWater(grid, destination);
   if (!goal) return null;
-  if (hasLineOfSight(grid, start, goal, 0))
+  if (hasLineOfSight(grid, start, goal, 1))
     return { waypoints: [goal], distanceKm: realDistance(start, goal) };
 
   const coarse = grid.pathGrid;
@@ -279,12 +280,11 @@ function searchRoute(
         continue;
       const neighbor = (ny - minRow) * width + nx - minCol;
       if (closed[neighbor]) continue;
-      const cost =
+      const baseCost =
         (dx === 0 || dy === 0 ? 1 : SQRT2) *
         coarse.cellKm *
         rowScale[ny - minRow]!;
-      const next = g[current]! + cost;
-      if (next >= g[neighbor]!) continue;
+      if (g[current]! + baseCost >= g[neighbor]!) continue;
       // Coarse cells are permissive; the fine grid decides whether this edge is safe.
       const to = {
         x: coarse.originX + (nx + 0.5) * coarse.cellKm,
@@ -295,6 +295,10 @@ function searchRoute(
         y: coarse.originY + (row + 0.5) * coarse.cellKm,
       };
       if (!hasLineOfSight(grid, from, to, 0)) continue;
+      const cost = baseCost *
+        (hasLineOfSight(grid, from, to, 1) ? 1 : NEAR_SHORE_COST_MULTIPLIER);
+      const next = g[current]! + cost;
+      if (next >= g[neighbor]!) continue;
       g[neighbor] = next;
       f[neighbor] = next + heuristic(neighbor);
       parent[neighbor] = current;

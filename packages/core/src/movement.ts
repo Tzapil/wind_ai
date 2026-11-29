@@ -180,6 +180,14 @@ export function advanceShip(state: WorldState, data: GameData): GameEvent[] {
   const def = data.ships.find((item) => item.id === ship.typeId);
   if (!def) throw new RangeError(`Unknown ship type: ${ship.typeId}`);
   const events: GameEvent[] = [];
+  if (ship.route.length && !hasLineOfSight(data.nav, ship, ship.route[0]!, 0)) {
+    const detour = findRoute(data.nav, ship, ship.route[0]!);
+    if (detour) {
+      ship.route = [...detour.waypoints, ...ship.route.slice(1)];
+      ship.routeLegStart = { x: ship.x, y: ship.y };
+      ship.tackSide = 0;
+    }
+  }
   if (consumeWaypoint(ship, data)) events.push({ type: 'Arrived' });
   while (
     ship.route.length > 1 &&
@@ -221,6 +229,18 @@ export function advanceShip(state: WorldState, data: GameData): GameEvent[] {
     !hasLineOfSight(data.nav, ship, next, 0)
   ) {
     ship.speedKn = 0;
+    if (ship.route.length && ship.steer === 0) {
+      const waypoint = ship.route[0]!;
+      if (!hasLineOfSight(data.nav, ship, waypoint, 0)) {
+        const detour = findRoute(data.nav, ship, waypoint);
+        if (detour) {
+          ship.route = [...detour.waypoints, ...ship.route.slice(1)];
+          ship.routeLegStart = { x: ship.x, y: ship.y };
+          ship.tackSide = 0;
+        }
+      }
+      return events;
+    }
     if (!wasAground) events.push({ type: 'RanAground' });
     ship.aground = true;
     const waypoint = ship.route[0];
