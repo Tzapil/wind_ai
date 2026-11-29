@@ -5,6 +5,7 @@ import { t, type TranslationKey } from '../i18n/t';
 import type { ClientStore } from '../store/ClientStore';
 import { MarketScreen } from './MarketScreen';
 import { PierScreen } from './PierScreen';
+import { TradeNotes } from './TradeNotes';
 
 const BACKGROUND_KEYS: Record<string, string> = {
   athens: 'port.athens.bg',
@@ -38,7 +39,7 @@ export function PortScreen({
 
   return (
     <section
-      class={`port-screen hud-surface${selected === 'market' || selected === 'pier' ? ' port-screen-market' : ''}`}
+      class={`port-screen hud-surface${selected !== null ? ' port-screen-market' : ''}`}
       aria-label={t('ui.port.screen')}
     >
       <div class="port-scene">
@@ -83,11 +84,8 @@ export function PortScreen({
       </div>
       {selected === 'market' && <MarketScreen portId={portId} store={store} />}
       {selected === 'pier' && <PierScreen portId={portId} store={store} />}
-      {selected === 'notes' && (
-        <div class="port-section" role="status">
-          <strong>{t(`ui.port.${selected}`)}</strong>
-          <span>{t('ui.port.sectionPending')}</span>
-        </div>
+      {selected === 'notes' && store.snapshot.value && (
+        <TradeNotes state={store.snapshot.value.state} />
       )}
     </section>
   );
