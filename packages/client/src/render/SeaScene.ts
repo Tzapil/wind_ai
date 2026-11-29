@@ -92,6 +92,8 @@ export class SeaScene extends Phaser.Scene {
   private wake: Phaser.GameObjects.Graphics | undefined;
   private courseGraphics: Phaser.GameObjects.Graphics | undefined;
   private crossGraphics: Phaser.GameObjects.Graphics | undefined;
+  private debugGridGraphics: Phaser.GameObjects.Graphics | undefined;
+  private debugPathGraphics: Phaser.GameObjects.Graphics | undefined;
   private rejectedPoint: { x: number; y: number; at: number } | null = null;
   private heldLeft = false;
   private heldRight = false;
@@ -186,6 +188,8 @@ export class SeaScene extends Phaser.Scene {
     }
 
     this.courseGraphics = this.add.graphics().setDepth(4.5);
+    this.debugGridGraphics = this.add.graphics().setDepth(3.5);
+    this.debugPathGraphics = this.add.graphics().setDepth(5.5);
     this.crossGraphics = this.add.graphics().setDepth(8);
     const shipAsset = asset('ship.tartana.top');
     const anchorAsset = asset('ui.anchor.icon');
@@ -288,6 +292,8 @@ export class SeaScene extends Phaser.Scene {
     this.anchorImage?.setScale(scale * SHIP_SCALE);
     this.drawWake(scale);
     this.drawCourse(scale);
+    this.drawDebugGrid();
+    this.drawDebugPath(scale);
     this.drawRejectedPoint(scale);
     if (this.windDef) {
       this.windAndLight?.update(
@@ -433,6 +439,43 @@ export class SeaScene extends Phaser.Scene {
       destination.x,
       destination.y + 3 * scale,
     );
+  }
+
+  private drawDebugGrid(): void {
+    const graphics = this.debugGridGraphics;
+    if (!graphics) return;
+    graphics.clear();
+    const info = this.store.debugInfo.value;
+    const grid = info?.navgrid ? info.grid : undefined;
+    if (!grid) return;
+    const view = this.cameras.main.worldView;
+    const firstCol = Math.max(0, Math.floor((view.x - grid.originX) / grid.cellKm));
+    const lastCol = Math.min(grid.width - 1, Math.ceil((view.right - grid.originX) / grid.cellKm));
+    const firstRow = Math.max(0, Math.floor((view.y - grid.originY) / grid.cellKm));
+    const lastRow = Math.min(grid.height - 1, Math.ceil((view.bottom - grid.originY) / grid.cellKm));
+    const stride = Math.max(1, Math.ceil((lastCol - firstCol) / 80), Math.ceil((lastRow - firstRow) / 50));
+    for (let row = firstRow; row <= lastRow; row += stride) {
+      for (let col = firstCol; col <= lastCol; col += stride) {
+        const index = row * grid.width + col;
+        const water = ((grid.bits[index >> 3] ?? 0) & (1 << (index & 7))) !== 0;
+        graphics.fillStyle(water ? 0x287bcc : 0xd84d42, 0.24);
+        graphics.fillRect(grid.originX + col * grid.cellKm, grid.originY + row * grid.cellKm, grid.cellKm * stride, grid.cellKm * stride);
+      }
+    }
+  }
+
+  private drawDebugPath(scale: number): void {
+    const graphics = this.debugPathGraphics;
+    if (!graphics) return;
+    graphics.clear();
+    if (!this.store.debugInfo.value?.paths) return;
+    const ship = this.store.snapshot.value?.state.player.ship;
+    if (!ship?.route.length) return;
+    graphics.lineStyle(1 * scale, 0xff4a31, 0.8);
+    const points = [this.shipPosition(), ...ship.route];
+    for (let index = 1; index < points.length; index += 1)
+      graphics.lineBetween(points[index - 1]!.x, points[index - 1]!.y, points[index]!.x, points[index]!.y);
+    for (const point of points) graphics.strokeCircle(point.x, point.y, 4 * scale);
   }
 
   private drawRejectedPoint(scale: number): void {

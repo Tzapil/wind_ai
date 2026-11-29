@@ -8,6 +8,8 @@ import {
   ShipDefSchema,
   WindDefSchema,
   parseNavGrid,
+  deserialize,
+  hashState,
   step,
 } from '@poputnogo-vetra/core';
 import type { GameData, GameEvent } from '@poputnogo-vetra/core';
@@ -49,6 +51,56 @@ async function started(runStep?: typeof step) {
 }
 
 describe('worker host', () => {
+  it('exports a replay bundle that reconstructs the final hash', async () => {
+    const { host, messages } = await started();
+    await host.handle({ type: 'cmd', command: { type: 'DevAddSilver', amount: 120 } }, 0);
+    await host.handle({ type: 'cmd', command: { type: 'DevSetWind', regionId: 'aegean', fromDeg: 45 } }, 0);
+    host.frame(100);
+    await host.handle({ type: 'requestReplayPackage' }, 100);
+    const response = messages.at(-1);
+    expect(response?.type).toBe('replayPackage');
+    if (response?.type !== 'replayPackage') return;
+    const bundle = response.bundle;
+    expect(bundle.commandLog).toHaveLength(2);
+    const replay = deserialize(bundle.initialSave, data);
+    const final = deserialize(bundle.save, data);
+    while (replay.tick < final.tick) {
+      step(replay, bundle.commandLog.filter((entry) => entry.tick === replay.tick).map((entry) => entry.command), data);
+    }
+    expect(hashState(replay)).toBe(bundle.finalHash);
+    expect(hashState(final)).toBe(bundle.finalHash);
+  });
+
+  it('rejects developer commands and x64 in release mode', async () => {
+    const messages: WorkerResponse[] = [];
+    const host = new SimulationHost((message) => messages.push(message), async () => data, step, false);
+    await host.handle({ type: 'init', dataUrls: urls }, 0);
+    await host.handle({ type: 'newGame', seed: 123, playerName: 'Captain' }, 0);
+    await host.handle({ type: 'cmd', command: { type: 'DevAddSilver', amount: 100 } }, 0);
+    expect(messages.at(-1)).toMatchObject({ type: 'snapshot', events: [{ type: 'CommandRejected', reason: 'dev_disabled' }] });
+    expect(host.commandLog).toEqual([]);
+    await host.handle({ type: 'control', timeScale: 64 }, 0);
+    host.frame(100);
+    expect(messages.at(-1)).toMatchObject({ type: 'snapshot', tick: 201 });
+  });
+
+  it('runs x16 at sea and reports debug metrics', async () => {
+    const { host, messages } = await started();
+    await host.handle({ type: 'cmd', command: { type: 'LeavePort' } }, 0);
+    host.frame(100);
+    await host.handle({ type: 'control', timeScale: 16 }, 100);
+    await host.handle({ type: 'debugView', navgrid: true, paths: true }, 100);
+    await host.handle({ type: 'cmd', command: { type: 'SetCourseToPort', portId: 'istanbul' } }, 100);
+    host.frame(200);
+    expect(messages.at(-1)).toMatchObject({ type: 'snapshot', tick: 217 });
+    const debug = messages.find((message) => message.type === 'debugInfo');
+    expect(debug).toMatchObject({ type: 'debugInfo', info: { navgrid: true, paths: true, grid: { cellKm: 1 } } });
+    await host.handle({ type: 'debugView' }, 200);
+    const metric = messages.at(-1);
+    expect(metric?.type).toBe('debugInfo');
+    if (metric?.type === 'debugInfo') expect(metric.info.pathMs).toBeGreaterThan(0);
+  });
+
   it('runs 600 ticks in sixty seconds at normal speed', async () => {
     const { host, messages } = await started();
     for (let now = 100; now <= 60_000; now += 100) host.frame(now);

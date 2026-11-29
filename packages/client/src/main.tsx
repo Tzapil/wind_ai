@@ -30,6 +30,7 @@ render(
   <App
     store={store}
     saves={saves}
+    getFps={() => game.loop.actualFps}
     onReturnToShip={() =>
       (game.scene.getScene('SeaScene') as SeaScene).returnToShip()
     }

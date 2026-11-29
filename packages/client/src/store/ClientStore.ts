@@ -2,6 +2,8 @@ import { signal } from '@preact/signals';
 import type { Command, GameEvent, SaveFile } from '@poputnogo-vetra/core';
 import type {
   DataUrls,
+  DebugInfo,
+  ReplayPackage,
   WorkerRequest,
   WorkerResponse,
 } from '../worker/protocol';
@@ -19,7 +21,7 @@ const dataUrls: DataUrls = {
 
 type Snapshot = Extract<WorkerResponse, { type: 'snapshot' }>;
 type StartRequest = Extract<WorkerRequest, { type: 'newGame' | 'load' }>;
-type TimeScale = 1 | 2 | 4;
+type TimeScale = 1 | 2 | 4 | 16 | 64;
 
 /** Holds the latest worker snapshots and the recent game event journal. */
 export class ClientStore {
@@ -31,6 +33,7 @@ export class ClientStore {
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
   readonly menuActive = signal(true);
+  readonly debugInfo = signal<DebugInfo | null>(null);
   private noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
   private ready = false;
@@ -44,6 +47,10 @@ export class ClientStore {
     resolve: () => void;
     reject: (error: Error) => void;
   } | null = null;
+  private readonly replayQueue: {
+    resolve: (bundle: ReplayPackage) => void;
+    reject: (error: Error) => void;
+  }[] = [];
 
   constructor(worker?: Worker) {
     this.worker =
@@ -84,6 +91,19 @@ export class ClientStore {
     });
   }
 
+  /** Requests a replayable snapshot and command journal from the worker. */
+  requestReplayPackage(): Promise<ReplayPackage> {
+    return new Promise((resolve, reject) => {
+      this.replayQueue.push({ resolve, reject });
+      if (this.replayQueue.length === 1) this.post({ type: 'requestReplayPackage' });
+    });
+  }
+
+  /** Enables diagnostics and selects map overlays without changing the world. */
+  setDebugView(view: { navgrid?: boolean; paths?: boolean } = {}): void {
+    this.post({ type: 'debugView', ...view });
+  }
+
   /** Sends a simulation command to the worker. */
   dispatch(command: Command): void {
     this.post({ type: 'cmd', command });
@@ -108,7 +128,9 @@ export class ClientStore {
   /** Requests a speed supported by the current location. */
   setTimeScale(timeScale: TimeScale): void {
     const atSea = this.snapshot.value?.state.player.location.kind === 'sea';
-    const effectiveScale = atSea ? timeScale : 1;
+    const effectiveScale = timeScale > 4
+      ? import.meta.env.DEV ? timeScale : 1
+      : atSea ? timeScale : 1;
     this.timeScale.value = effectiveScale;
     this.post({ type: 'control', timeScale: effectiveScale });
   }
@@ -120,6 +142,7 @@ export class ClientStore {
     this.pendingLoad?.reject(error);
     this.pendingLoad = null;
     for (const request of this.saveQueue.splice(0)) request.reject(error);
+    for (const request of this.replayQueue.splice(0)) request.reject(error);
     this.worker.onmessage = null;
     this.worker.terminate();
   }
@@ -134,6 +157,7 @@ export class ClientStore {
     this.timeScale.value = 1;
     this.paused.value = false;
     this.error.value = null;
+    this.debugInfo.value = null;
     if (this.ready) this.post(request);
     else this.pendingStart = request;
   }
@@ -163,12 +187,26 @@ export class ClientStore {
         this.saveQueue.shift()?.resolve(message.save);
         if (this.saveQueue.length > 0) this.post({ type: 'requestSave' });
         break;
+      case 'debugInfo':
+        this.debugInfo.value = {
+          ...message.info,
+          ...(message.info.grid ?? this.debugInfo.value?.grid
+            ? { grid: message.info.grid ?? this.debugInfo.value!.grid }
+            : {}),
+        };
+        break;
+      case 'replayPackage':
+        this.replayQueue.shift()?.resolve(message.bundle);
+        if (this.replayQueue.length > 0) this.post({ type: 'requestReplayPackage' });
+        break;
       case 'error':
         this.error.value = message.message;
         this.pendingLoad?.reject(new Error(message.message));
         this.pendingLoad = null;
         this.saveQueue.shift()?.reject(new Error(message.message));
         if (this.saveQueue.length > 0) this.post({ type: 'requestSave' });
+        this.replayQueue.shift()?.reject(new Error(message.message));
+        if (this.replayQueue.length > 0) this.post({ type: 'requestReplayPackage' });
         break;
     }
   }
