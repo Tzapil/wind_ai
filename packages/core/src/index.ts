@@ -15,5 +15,7 @@ export { serialize, deserialize, WorldStateSchema, SaveError } from './save.js';
 export type { LegacyWorldState, PreviousWorldState } from './migration.js';
 export { step, commandSchema } from './step.js';
 export { provisionDays } from './provisions.js';
+export { estimateVoyage } from './voyage.js';
+export { overloadMultiplier } from './movement.js';
 export { unitPrice, quoteTrade } from './market.js';
 export { windAt, pointOfSailMultiplier } from './wind.js';

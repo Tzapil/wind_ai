@@ -69,7 +69,10 @@ export function applyPortCommand(
 }
 
 /** Returns whole days of food at full sails with the current crew. */
-export function provisionDays(state: WorldState, data: GameData): number {
+export function provisionDays(
+  state: WorldState,
+  data: Pick<GameData, 'balance'>,
+): number {
   const crewDaysPerUnit =
     data.balance.provisionsPerTickUnit / (TICKS_PER_DAY * 2);
   return Math.floor(
