@@ -7,13 +7,19 @@ test('compass shows local wind, ship heading, and useful course colors', async (
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/');
+  await page.getByRole('button', { name: 'Выйти в море' }).click();
+  await expect(page.locator('.port-screen')).toHaveCount(0);
   const compass = page.getByRole('complementary', { name: 'Компас' });
   await expect(compass).toBeVisible();
 
   await page.evaluate(() => {
+    const store = (window as typeof window & { poputnogo: App }).poputnogo.store;
+    store.setPaused(true);
+  });
+  await page.waitForTimeout(150);
+  await page.evaluate(() => {
     const store = (window as typeof window & { poputnogo: App }).poputnogo
       .store;
-    store.setPaused(true);
     const snapshot = store.snapshot.value!;
     store.snapshot.value = {
       ...snapshot,

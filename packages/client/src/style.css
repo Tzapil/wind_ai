@@ -248,6 +248,88 @@ body {
   color: #ff8980;
 }
 
+.port-screen {
+  pointer-events: auto;
+  position: absolute;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(900px, calc(100vw - 36px));
+  max-height: calc(100vh - 96px);
+  overflow: hidden;
+}
+
+.port-scene {
+  position: relative;
+  height: min(42vh, 330px);
+  min-height: 220px;
+  background: #314849;
+}
+
+.port-scene img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.port-heading {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 38px 24px 20px;
+  background: linear-gradient(transparent, #12272ee8);
+}
+
+.port-heading span {
+  color: #f0d8a0;
+}
+
+.port-heading h1 {
+  margin: 3px 0;
+  font:
+    700 32px 'PT Serif',
+    serif;
+}
+
+.port-heading p {
+  margin: 0;
+}
+
+.port-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  padding: 18px;
+}
+
+.port-buildings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1;
+}
+
+.port-buildings button:disabled {
+  background: #858e8b;
+  border-color: #909a96;
+  color: #263536;
+  opacity: 0.8;
+}
+
+.hud .port-leave {
+  min-width: 145px;
+  background: #a7c6ae;
+}
+
+.port-section {
+  display: flex;
+  gap: 14px;
+  padding: 0 18px 18px;
+  color: #e5ddc9;
+}
+
 .hud-compass {
   position: absolute;
   left: 422px;

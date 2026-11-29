@@ -38,6 +38,9 @@ test('follows the ship, zooms at the cursor, pans within the map, and returns', 
     )
     .toBeLessThan(0.0001);
 
+  await page.getByRole('button', { name: 'Выйти в море' }).click();
+  await expect(page.locator('.port-screen')).toHaveCount(0);
+
   const camera = () =>
     page.evaluate(() => {
       const scene = (

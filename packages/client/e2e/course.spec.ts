@@ -34,6 +34,8 @@ test('sets a port course, controls the ship, and reports unreachable land', asyn
     const app = (window as typeof window & { poputnogo: App }).poputnogo;
     return app.game.scene.isActive('SeaScene') && app.store.snapshot.value !== null;
   })).toBe(true);
+  await page.getByRole('button', { name: 'Выйти в море' }).click();
+  await expect(page.locator('.port-screen')).toHaveCount(0);
 
   const istanbul = await page.evaluate(() => {
     const { game } = (window as typeof window & { poputnogo: App }).poputnogo;

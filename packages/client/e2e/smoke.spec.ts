@@ -76,7 +76,7 @@ test('resizes at device pixel ratio and routes clicks around the panel', async (
       ),
     )
     .toBe(1);
-  await page.locator('.hud-ship').click();
+  await page.locator('.port-screen').click();
   await expect
     .poll(() =>
       page.evaluate(
