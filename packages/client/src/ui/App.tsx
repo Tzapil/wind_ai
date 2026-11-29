@@ -6,6 +6,7 @@ import shipDef from '../../../../data/ship.json';
 import { formatGameDate, formatNumber, formatSilver } from '../i18n/format';
 import { t, type TranslationKey } from '../i18n/t';
 import type { ClientStore } from '../store/ClientStore';
+import { Compass } from './Compass';
 
 const TICKS_PER_DAY = 24 * 25;
 const TOAST_DURATION_MS = 4000;
@@ -244,6 +245,8 @@ export function App({
           <strong>{t('ui.hud.provisionDays', { count: provisionDays })}</strong>
         </div>
       </section>
+
+      <Compass state={state} />
 
       <div class="hud-toasts" aria-live="polite" aria-atomic="false">
         {store.notice.value && (
