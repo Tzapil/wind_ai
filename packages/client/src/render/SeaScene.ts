@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import { z } from 'zod';
-import type { PortId } from '@poputnogo-vetra/core';
+import { WindDefSchema } from '@poputnogo-vetra/core';
+import type { PortId, WindDef } from '@poputnogo-vetra/core';
 import { asset } from '../assets/manifest';
 import { t } from '../i18n/t';
 import { MapLand } from './MapLand';
+import { WindAndLight } from './WindAndLight';
 import { appendWake, interpolateShip, shipInterpolationAlpha } from './shipView';
 import type { ClientStore } from '../store/ClientStore';
 import type { ShipPose } from './shipView';
@@ -69,6 +71,8 @@ function project(lon: number, lat: number): { x: number; y: number } {
 
 export class SeaScene extends Phaser.Scene {
   private land: MapLand | undefined;
+  private windAndLight: WindAndLight | undefined;
+  private windDef: WindDef | undefined;
   private markers: {
     id: PortId;
     image: Phaser.GameObjects.Image;
@@ -114,6 +118,7 @@ export class SeaScene extends Phaser.Scene {
     const coast = coastSchema.parse(this.cache.json.get('map.coast'));
     const ports = z.array(portSchema).parse(this.cache.json.get('map.ports'));
     const straits = straitsSchema.parse(this.cache.json.get('map.straits'));
+    this.windDef = WindDefSchema.parse(this.cache.json.get('map.wind'));
     const [minX, minY, maxX, maxY] = coast.bbox;
     const width = maxX - minX;
     const height = maxY - minY;
@@ -195,6 +200,7 @@ export class SeaScene extends Phaser.Scene {
       .setOrigin(...anchorAsset.anchor)
       .setDepth(7)
       .setVisible(false);
+    this.windAndLight = new WindAndLight(this);
 
     this.pixelRatio =
       this.game.canvas.width / this.game.canvas.clientWidth || 1;
@@ -225,6 +231,9 @@ export class SeaScene extends Phaser.Scene {
       this.releaseRudder();
       this.land?.destroy();
       this.land = undefined;
+      this.windAndLight?.destroy();
+      this.windAndLight = undefined;
+      this.windDef = undefined;
       this.markers = [];
       this.wakePoints = [];
       this.renderedShip = undefined;
@@ -280,6 +289,15 @@ export class SeaScene extends Phaser.Scene {
     this.drawWake(scale);
     this.drawCourse(scale);
     this.drawRejectedPoint(scale);
+    if (this.windDef) {
+      this.windAndLight?.update(
+        camera,
+        this.pixelRatio,
+        this.store.paused.value ? 0 : delta,
+        this.store.snapshot.value?.state,
+        this.windDef,
+      );
+    }
   }
 
   /** Centers the camera on the latest ship position and resumes following it. */
