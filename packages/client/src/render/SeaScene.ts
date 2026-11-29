@@ -3,7 +3,9 @@ import { z } from 'zod';
 import { asset } from '../assets/manifest';
 import { t } from '../i18n/t';
 import { MapLand } from './MapLand';
+import { appendWake, interpolateShip, shipInterpolationAlpha } from './shipView';
 import type { ClientStore } from '../store/ClientStore';
+import type { ShipPose } from './shipView';
 
 const bboxSchema = z.tuple([z.number(), z.number(), z.number(), z.number()]);
 const coastSchema = z.object({
@@ -46,6 +48,10 @@ const MAX_PIXELS_PER_KM = 4;
 const ZOOM_SENSITIVITY = 0.0015;
 const ZOOM_SETTLE_MS = 120;
 const DRAG_THRESHOLD_PX = 6;
+const SHIP_SCALE = 0.5;
+const SAIL_TINT = 0xffebcf;
+const WAKE_COLOR = 0xf4dfad;
+const WAKE_POINTS = 60;
 
 function project(lon: number, lat: number): { x: number; y: number } {
   const phi = lat * DEG_TO_RAD;
@@ -70,6 +76,13 @@ export class SeaScene extends Phaser.Scene {
   private targetZoom = 1;
   private following = true;
   private fallbackShip = { x: 0, y: 0 };
+  private shipImage: Phaser.GameObjects.Image | undefined;
+  private anchorImage: Phaser.GameObjects.Image | undefined;
+  private wake: Phaser.GameObjects.Graphics | undefined;
+  private wakePoints: Pick<ShipPose, 'x' | 'y'>[] = [];
+  private renderedShip: ShipPose | undefined;
+  private seenSnapshot: ClientStore['snapshot']['value'] = null;
+  private snapshotReceivedAt = 0;
   private drag: { id: number; x: number; y: number; moved: boolean } | null =
     null;
   private zoomAnchor: {
@@ -153,6 +166,20 @@ export class SeaScene extends Phaser.Scene {
       this.markers.push({ image, label, x, y });
     }
 
+    const shipAsset = asset('ship.tartana.top');
+    const anchorAsset = asset('ui.anchor.icon');
+    this.wake = this.add.graphics().setDepth(5);
+    this.shipImage = this.add
+      .image(this.fallbackShip.x, this.fallbackShip.y, shipAsset.key, 0)
+      .setOrigin(...shipAsset.anchor)
+      .setTint(SAIL_TINT)
+      .setDepth(6);
+    this.anchorImage = this.add
+      .image(this.fallbackShip.x, this.fallbackShip.y, anchorAsset.key)
+      .setOrigin(...anchorAsset.anchor)
+      .setDepth(7)
+      .setVisible(false);
+
     this.pixelRatio =
       this.game.canvas.width / this.game.canvas.clientWidth || 1;
     const resize = () => this.resizeCamera();
@@ -174,11 +201,15 @@ export class SeaScene extends Phaser.Scene {
       this.land?.destroy();
       this.land = undefined;
       this.markers = [];
+      this.wakePoints = [];
+      this.renderedShip = undefined;
+      this.seenSnapshot = null;
     });
   }
 
   update(_time: number, delta: number): void {
     const camera = this.cameras.main;
+    this.updateShip();
     this.pixelRatio =
       this.game.canvas.width / this.game.canvas.clientWidth || 1;
     if (Math.abs(camera.zoom - this.targetZoom) > 0.0001) {
@@ -218,6 +249,9 @@ export class SeaScene extends Phaser.Scene {
         .setScale(scale)
         .setPosition(marker.x + 14 * scale, marker.y - 34 * scale);
     }
+    this.shipImage?.setScale(scale * SHIP_SCALE);
+    this.anchorImage?.setScale(scale * SHIP_SCALE);
+    this.drawWake(scale);
   }
 
   /** Centers the camera on the latest ship position and resumes following it. */
@@ -231,7 +265,83 @@ export class SeaScene extends Phaser.Scene {
   }
 
   private shipPosition(): { x: number; y: number } {
-    return this.store.snapshot.value?.state.player.ship ?? this.fallbackShip;
+    return (
+      this.renderedShip ??
+      this.store.snapshot.value?.state.player.ship ??
+      this.fallbackShip
+    );
+  }
+
+  private updateShip(): void {
+    const current = this.store.snapshot.value;
+    if (!current) {
+      this.seenSnapshot = null;
+      this.renderedShip = undefined;
+      this.wakePoints = [];
+      this.shipImage?.setVisible(false);
+      this.anchorImage?.setVisible(false);
+      return;
+    }
+    const previous = this.store.prevSnapshot.value;
+    if (current !== this.seenSnapshot) {
+      this.snapshotReceivedAt = performance.now();
+      if (!previous || previous.tick >= current.tick) this.wakePoints = [];
+      else if (previous.state.player.location.kind === 'sea') {
+        this.wakePoints = appendWake(
+          this.wakePoints,
+          previous.state.player.ship,
+          WAKE_POINTS,
+        );
+      }
+      this.seenSnapshot = current;
+    }
+    const ship = current.state.player.ship;
+    const canInterpolate =
+      previous &&
+      previous.tick < current.tick &&
+      current.state.player.location.kind === 'sea' &&
+      previous.state.player.location.kind === 'sea';
+    const alpha = shipInterpolationAlpha(
+      performance.now() - this.snapshotReceivedAt,
+      this.store.timeScale.value,
+    );
+    const pose = canInterpolate
+      ? interpolateShip(previous.state.player.ship, ship, alpha)
+      : ship;
+    this.renderedShip = pose;
+    this.shipImage
+      ?.setVisible(true)
+      .setPosition(pose.x, pose.y)
+      .setRotation(Phaser.Math.DegToRad(pose.heading))
+      .setFrame(ship.sails);
+    const scale = (this.pixelRatio / this.cameras.main.zoom) * SHIP_SCALE;
+    this.anchorImage
+      ?.setVisible(ship.anchored)
+      .setPosition(pose.x + 42 * scale, pose.y - 28 * scale);
+  }
+
+  private drawWake(scale: number): void {
+    const wake = this.wake;
+    if (!wake) return;
+    wake.clear();
+    const current = this.store.snapshot.value;
+    if (
+      !current ||
+      current.state.player.location.kind !== 'sea' ||
+      !this.renderedShip
+    )
+      return;
+    const points = appendWake(
+      this.wakePoints,
+      this.renderedShip,
+      WAKE_POINTS + 1,
+    );
+    for (let index = 1; index < points.length; index += 1) {
+      const from = points[index - 1]!;
+      const to = points[index]!;
+      wake.lineStyle(2 * scale, WAKE_COLOR, (index / points.length) * 0.7);
+      wake.lineBetween(from.x, from.y, to.x, to.y);
+    }
   }
 
   private resizeCamera(): void {

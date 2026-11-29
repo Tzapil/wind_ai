@@ -123,6 +123,14 @@ test('follows the ship, zooms at the cursor, pans within the map, and returns', 
     )
     .toBe(true);
   await page.evaluate(() => {
+    (
+      window as typeof window & {
+        poputnogo: { store: import('../src/store/ClientStore').ClientStore };
+      }
+    ).poputnogo.store.setPaused(true);
+  });
+  await page.waitForTimeout(150);
+  await page.evaluate(() => {
     const store = (
       window as typeof window & {
         poputnogo: { store: import('../src/store/ClientStore').ClientStore };
