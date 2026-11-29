@@ -28,6 +28,7 @@ if (import.meta.env.DEV) {
 
 render(
   <App
+    store={store}
     onReturnToShip={() =>
       (game.scene.getScene('SeaScene') as SeaScene).returnToShip()
     }

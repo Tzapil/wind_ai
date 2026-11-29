@@ -54,3 +54,15 @@ body {
     sans-serif;
   cursor: pointer;
 }
+
+.notice {
+  position: absolute;
+  top: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.4rem;
+  background: #382e25e8;
+  font: 700 1rem 'PT Sans', sans-serif;
+  white-space: nowrap;
+}

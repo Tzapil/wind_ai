@@ -29,6 +29,8 @@ export class ClientStore {
   readonly timeScale = signal<TimeScale>(1);
   readonly paused = signal(false);
   readonly error = signal<string | null>(null);
+  readonly notice = signal<string | null>(null);
+  private noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
   private ready = false;
   private pendingStart: StartRequest | null = null;
@@ -86,6 +88,16 @@ export class ClientStore {
     this.post({ type: 'cmd', command });
   }
 
+  /** Shows a short message from the active scene. */
+  showNotice(message: string): void {
+    if (this.noticeTimer) clearTimeout(this.noticeTimer);
+    this.notice.value = message;
+    this.noticeTimer = setTimeout(() => {
+      this.notice.value = null;
+      this.noticeTimer = null;
+    }, 2500);
+  }
+
   /** Updates the local pause signal and the worker clock. */
   setPaused(paused: boolean): void {
     this.paused.value = paused;
@@ -102,6 +114,7 @@ export class ClientStore {
 
   /** Releases the worker when its owning client is torn down. */
   dispose(): void {
+    if (this.noticeTimer) clearTimeout(this.noticeTimer);
     const error = new Error('Client store disposed');
     this.pendingLoad?.reject(error);
     this.pendingLoad = null;
@@ -111,6 +124,9 @@ export class ClientStore {
   }
 
   private start(request: StartRequest): void {
+    if (this.noticeTimer) clearTimeout(this.noticeTimer);
+    this.noticeTimer = null;
+    this.notice.value = null;
     this.snapshot.value = null;
     this.prevSnapshot.value = null;
     this.events.value = [];

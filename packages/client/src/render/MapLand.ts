@@ -51,6 +51,27 @@ export class MapLand {
     ];
   }
 
+  /** Tests a projected point against the same even-odd coast fill used for tiles. */
+  containsPoint(x: number, y: number): boolean {
+    let inside = false;
+    for (const ring of this.rings[0]) {
+      const [left, top, right, bottom] = ring.bounds;
+      if (x < left || x > right || y < top || y > bottom) continue;
+      const points = ring.points;
+      let crosses = false;
+      for (let i = 0, j = points.length - 2; i < points.length; j = i, i += 2) {
+        const ax = points[i]!;
+        const ay = points[i + 1]!;
+        const bx = points[j]!;
+        const by = points[j + 1]!;
+        if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax)
+          crosses = !crosses;
+      }
+      if (crosses) inside = !inside;
+    }
+    return inside;
+  }
+
   update(camera: Phaser.Cameras.Scene2D.Camera, pixelRatio: number): void {
     const detail = detailFor(camera.zoom / pixelRatio);
     const [minX, minY, maxX, maxY] = this.coast.bbox;
