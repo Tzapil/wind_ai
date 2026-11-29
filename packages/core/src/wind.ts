@@ -52,7 +52,7 @@ export function advanceWind(state: WorldState): GameEvent[] {
 /** Returns the meteorological wind azimuth at a Mercator map point. */
 export function windAt(
   state: WorldState,
-  data: GameData,
+  data: Pick<GameData, 'wind'>,
   x: number,
   y: number,
 ): number {

@@ -13,6 +13,7 @@ export class BootScene extends Phaser.Scene {
     );
     this.load.json('map.coast', `${import.meta.env.BASE_URL}data/coast.json`);
     this.load.json('map.ports', `${import.meta.env.BASE_URL}data/ports.json`);
+    this.load.json('map.wind', `${import.meta.env.BASE_URL}data/wind.json`);
     this.load.json(
       'map.straits',
       `${import.meta.env.BASE_URL}data/straits.json`,
