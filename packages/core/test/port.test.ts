@@ -33,6 +33,24 @@ const athens = data.ports.find((port) => port.id === 'athens')!;
 const istanbul = data.ports.find((port) => port.id === 'istanbul')!;
 
 describe('port entry and exit', () => {
+  it('sails from Athens to Istanbul after a single departure and course order', () => {
+    const state = createWorld(data, { seed: 1, playerName: 'Captain' });
+    const events = step(state, [
+      { type: 'LeavePort' },
+      { type: 'SetCourseToPort', portId: 'istanbul' },
+      { type: 'SetSails', level: 2 },
+    ], data);
+    expect(events).toContainEqual({ type: 'PortLeft', portId: 'athens' });
+    expect(events).toContainEqual(expect.objectContaining({ type: 'CourseSet' }));
+    for (
+      let tick = 0;
+      tick < 10000 && state.player.location.kind === 'sea';
+      tick += 1
+    )
+      step(state, [], data);
+    expect(state.player.location).toEqual({ kind: 'port', portId: 'istanbul' });
+  });
+
   it('leaves at the anchorage on the exit heading and starts one voyage', () => {
     const state = createWorld(data, { seed: 1, playerName: 'Captain' });
     const ship = state.player.ship;

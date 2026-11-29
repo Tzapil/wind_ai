@@ -118,14 +118,17 @@ function desiredHeading(
   return normalizeAngle(windFrom + ship.tackSide * tackDeg);
 }
 
-function consumeWaypoint(ship: ShipState, balance: Balance): boolean {
+function consumeWaypoint(ship: ShipState, data: GameData): boolean {
   const next = ship.route[0];
   if (!next) return false;
   const radius = Math.max(
-    balance.waypointRadiusKm,
+    data.balance.waypointRadiusKm,
     ship.speedKn * REAL_KM_PER_KNOT_TICK * ARRIVAL_SPEED_ALLOWANCE,
   );
   if (realDistance(ship, next) > radius) return false;
+  // Keep the corner waypoint until the following leg is clear of land.
+  if (ship.route.length > 1 && !hasLineOfSight(data.nav, ship, ship.route[1]!, 0))
+    return false;
   ship.route.shift();
   ship.routeLegStart = ship.route.length ? next : null;
   ship.tackSide = 0;
@@ -177,7 +180,7 @@ export function advanceShip(state: WorldState, data: GameData): GameEvent[] {
   const def = data.ships.find((item) => item.id === ship.typeId);
   if (!def) throw new RangeError(`Unknown ship type: ${ship.typeId}`);
   const events: GameEvent[] = [];
-  if (consumeWaypoint(ship, data.balance)) events.push({ type: 'Arrived' });
+  if (consumeWaypoint(ship, data)) events.push({ type: 'Arrived' });
   while (
     ship.route.length > 1 &&
     hasLineOfSight(data.nav, ship, ship.route[1]!, 0)
@@ -236,6 +239,6 @@ export function advanceShip(state: WorldState, data: GameData): GameEvent[] {
   ship.aground = false;
   const enteredAfterMove = enterPort(state, data);
   if (enteredAfterMove) return [...events, ...enteredAfterMove];
-  if (consumeWaypoint(ship, data.balance)) events.push({ type: 'Arrived' });
+  if (consumeWaypoint(ship, data)) events.push({ type: 'Arrived' });
   return events;
 }

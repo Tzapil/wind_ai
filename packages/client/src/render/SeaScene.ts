@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { z } from 'zod';
+import type { PortId } from '@poputnogo-vetra/core';
 import { asset } from '../assets/manifest';
 import { t } from '../i18n/t';
 import { MapLand } from './MapLand';
@@ -52,6 +53,11 @@ const SHIP_SCALE = 0.5;
 const SAIL_TINT = 0xffebcf;
 const WAKE_COLOR = 0xf4dfad;
 const WAKE_POINTS = 60;
+const ROUTE_COLOR = 0xffe0a0;
+const ROUTE_DASH_PX = 9;
+const ROUTE_GAP_PX = 7;
+const PORT_HIT_RADIUS_PX = 22;
+const CROSS_DURATION_MS = 450;
 
 function project(lon: number, lat: number): { x: number; y: number } {
   const phi = lat * DEG_TO_RAD;
@@ -64,6 +70,7 @@ function project(lon: number, lat: number): { x: number; y: number } {
 export class SeaScene extends Phaser.Scene {
   private land: MapLand | undefined;
   private markers: {
+    id: PortId;
     image: Phaser.GameObjects.Image;
     label: Phaser.GameObjects.Text;
     x: number;
@@ -79,6 +86,13 @@ export class SeaScene extends Phaser.Scene {
   private shipImage: Phaser.GameObjects.Image | undefined;
   private anchorImage: Phaser.GameObjects.Image | undefined;
   private wake: Phaser.GameObjects.Graphics | undefined;
+  private courseGraphics: Phaser.GameObjects.Graphics | undefined;
+  private crossGraphics: Phaser.GameObjects.Graphics | undefined;
+  private rejectedPoint: { x: number; y: number; at: number } | null = null;
+  private heldLeft = false;
+  private heldRight = false;
+  private steering: -1 | 0 | 1 = 0;
+  private pendingSails: 0 | 1 | 2 | null = null;
   private wakePoints: Pick<ShipPose, 'x' | 'y'>[] = [];
   private renderedShip: ShipPose | undefined;
   private seenSnapshot: ClientStore['snapshot']['value'] = null;
@@ -163,9 +177,11 @@ export class SeaScene extends Phaser.Scene {
           strokeThickness: 4,
         })
         .setDepth(4);
-      this.markers.push({ image, label, x, y });
+      this.markers.push({ id: port.id, image, label, x, y });
     }
 
+    this.courseGraphics = this.add.graphics().setDepth(4.5);
+    this.crossGraphics = this.add.graphics().setDepth(8);
     const shipAsset = asset('ship.tartana.top');
     const anchorAsset = asset('ui.anchor.icon');
     this.wake = this.add.graphics().setDepth(5);
@@ -189,21 +205,31 @@ export class SeaScene extends Phaser.Scene {
     this.input.on('pointerdown', this.onPointerDown, this);
     this.input.on('pointermove', this.onPointerMove, this);
     this.input.on('pointerup', this.onPointerUp, this);
+    this.input.on('pointerupoutside', this.onPointerUpOutside, this);
     this.input.on('wheel', this.onWheel, this);
     this.input.keyboard?.on('keydown-SPACE', this.returnToShip, this);
+    this.input.keyboard?.on('keydown', this.onKeyDown, this);
+    this.input.keyboard?.on('keyup', this.onKeyUp, this);
+    window.addEventListener('blur', this.onWindowBlur);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, resize);
       this.input.off('pointerdown', this.onPointerDown, this);
       this.input.off('pointermove', this.onPointerMove, this);
       this.input.off('pointerup', this.onPointerUp, this);
+      this.input.off('pointerupoutside', this.onPointerUpOutside, this);
       this.input.off('wheel', this.onWheel, this);
       this.input.keyboard?.off('keydown-SPACE', this.returnToShip, this);
+      this.input.keyboard?.off('keydown', this.onKeyDown, this);
+      this.input.keyboard?.off('keyup', this.onKeyUp, this);
+      window.removeEventListener('blur', this.onWindowBlur);
+      this.releaseRudder();
       this.land?.destroy();
       this.land = undefined;
       this.markers = [];
       this.wakePoints = [];
       this.renderedShip = undefined;
       this.seenSnapshot = null;
+      this.rejectedPoint = null;
     });
   }
 
@@ -252,6 +278,8 @@ export class SeaScene extends Phaser.Scene {
     this.shipImage?.setScale(scale * SHIP_SCALE);
     this.anchorImage?.setScale(scale * SHIP_SCALE);
     this.drawWake(scale);
+    this.drawCourse(scale);
+    this.drawRejectedPoint(scale);
   }
 
   /** Centers the camera on the latest ship position and resumes following it. */
@@ -294,6 +322,10 @@ export class SeaScene extends Phaser.Scene {
         );
       }
       this.seenSnapshot = current;
+      if (this.pendingSails === current.state.player.ship.sails)
+        this.pendingSails = null;
+      if (current.events.some((event) => event.type === 'CourseUnreachable'))
+        this.store.showNotice(t('ui.navigation.unreachable'));
     }
     const ship = current.state.player.ship;
     const canInterpolate =
@@ -342,6 +374,64 @@ export class SeaScene extends Phaser.Scene {
       wake.lineStyle(2 * scale, WAKE_COLOR, (index / points.length) * 0.7);
       wake.lineBetween(from.x, from.y, to.x, to.y);
     }
+  }
+
+  private drawCourse(scale: number): void {
+    const graphics = this.courseGraphics;
+    if (!graphics) return;
+    graphics.clear();
+    const ship = this.store.snapshot.value?.state.player.ship;
+    if (!ship?.route.length) return;
+    const points = [this.shipPosition(), ...ship.route];
+    graphics.lineStyle(2 * scale, ROUTE_COLOR, 0.9);
+    const dash = ROUTE_DASH_PX * scale;
+    const stride = (ROUTE_DASH_PX + ROUTE_GAP_PX) * scale;
+    for (let index = 1; index < points.length; index += 1) {
+      const from = points[index - 1]!;
+      const to = points[index]!;
+      const distance = Math.hypot(to.x - from.x, to.y - from.y);
+      if (distance === 0) continue;
+      for (let offset = 0; offset < distance; offset += stride) {
+        const end = Math.min(offset + dash, distance);
+        graphics.lineBetween(
+          from.x + ((to.x - from.x) * offset) / distance,
+          from.y + ((to.y - from.y) * offset) / distance,
+          from.x + ((to.x - from.x) * end) / distance,
+          from.y + ((to.y - from.y) * end) / distance,
+        );
+      }
+    }
+    const destination = points.at(-1)!;
+    graphics.strokeCircle(destination.x, destination.y, 7 * scale);
+    graphics.lineBetween(
+      destination.x - 3 * scale,
+      destination.y,
+      destination.x + 3 * scale,
+      destination.y,
+    );
+    graphics.lineBetween(
+      destination.x,
+      destination.y - 3 * scale,
+      destination.x,
+      destination.y + 3 * scale,
+    );
+  }
+
+  private drawRejectedPoint(scale: number): void {
+    const graphics = this.crossGraphics;
+    if (!graphics) return;
+    graphics.clear();
+    const point = this.rejectedPoint;
+    if (!point) return;
+    const progress = (performance.now() - point.at) / CROSS_DURATION_MS;
+    if (progress >= 1) {
+      this.rejectedPoint = null;
+      return;
+    }
+    const radius = (5 + progress * 7) * scale;
+    graphics.lineStyle(2 * scale, INK, 1 - progress);
+    graphics.lineBetween(point.x - radius, point.y - radius, point.x + radius, point.y + radius);
+    graphics.lineBetween(point.x - radius, point.y + radius, point.x + radius, point.y - radius);
   }
 
   private resizeCamera(): void {
@@ -420,8 +510,104 @@ export class SeaScene extends Phaser.Scene {
   }
 
   private onPointerUp(pointer: Phaser.Input.Pointer): void {
-    if (this.drag?.id === pointer.id) this.drag = null;
+    const drag = this.drag;
+    if (drag?.id !== pointer.id) return;
+    this.drag = null;
+    if (!drag.moved) this.setCourseAt(pointer);
   }
+
+  private onPointerUpOutside(): void {
+    this.drag = null;
+  }
+
+  private setCourseAt(pointer: Phaser.Input.Pointer): void {
+    const snapshot = this.store.snapshot.value;
+    if (!snapshot) return;
+    const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const marker = this.markers.find(
+      (item) =>
+        Math.hypot(point.x - item.x, point.y - item.y) *
+          this.cameras.main.zoom <=
+        PORT_HIT_RADIUS_PX * this.pixelRatio,
+    );
+    if (!marker && this.land?.containsPoint(point.x, point.y)) {
+      this.rejectedPoint = { x: point.x, y: point.y, at: performance.now() };
+      if (snapshot.state.player.location.kind === 'sea')
+        this.store.dispatch({ type: 'SetCourseToPoint', x: point.x, y: point.y });
+      return;
+    }
+    if (snapshot.state.player.location.kind === 'port')
+      this.store.dispatch({ type: 'LeavePort' });
+    else if (snapshot.state.player.ship.anchored)
+      this.store.dispatch({ type: 'ToggleAnchor' });
+    if (marker)
+      this.store.dispatch({ type: 'SetCourseToPort', portId: marker.id });
+    else
+      this.store.dispatch({ type: 'SetCourseToPoint', x: point.x, y: point.y });
+    this.store.dispatch({ type: 'SetSails', level: 2 });
+    this.pendingSails = 2;
+  }
+
+  private onKeyDown(event: KeyboardEvent): void {
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+    )
+      return;
+    const snapshot = this.store.snapshot.value;
+    if (!snapshot || snapshot.state.player.location.kind !== 'sea') return;
+    if (event.repeat) return;
+    switch (event.code) {
+      case 'KeyW':
+      case 'KeyS': {
+        const sails = this.pendingSails ?? snapshot.state.player.ship.sails;
+        const level = Math.max(0, Math.min(2, sails + (event.code === 'KeyW' ? 1 : -1))) as 0 | 1 | 2;
+        if (level !== sails) {
+          this.pendingSails = level;
+          this.store.dispatch({ type: 'SetSails', level });
+        }
+        break;
+      }
+      case 'KeyA':
+        this.heldLeft = true;
+        this.updateRudder();
+        break;
+      case 'KeyD':
+        this.heldRight = true;
+        this.updateRudder();
+        break;
+      case 'KeyX':
+        this.store.dispatch({ type: 'ToggleAnchor' });
+        break;
+      case 'Escape':
+        this.store.dispatch({ type: 'ClearCourse' });
+        break;
+    }
+  }
+
+  private onKeyUp(event: KeyboardEvent): void {
+    if (event.code === 'KeyA') this.heldLeft = false;
+    else if (event.code === 'KeyD') this.heldRight = false;
+    else return;
+    this.updateRudder();
+  }
+
+  private updateRudder(): void {
+    const direction = this.heldLeft === this.heldRight ? 0 : this.heldLeft ? -1 : 1;
+    if (direction === this.steering) return;
+    this.steering = direction;
+    if (this.store.snapshot.value?.state.player.location.kind === 'sea')
+      this.store.dispatch({ type: 'Steer', dir: direction });
+  }
+
+  private releaseRudder(): void {
+    this.heldLeft = false;
+    this.heldRight = false;
+    this.updateRudder();
+  }
+
+  private readonly onWindowBlur = (): void => this.releaseRudder();
 
   private onWheel(
     pointer: Phaser.Input.Pointer,
