@@ -861,6 +861,33 @@ body {
   display: none;
 }
 
+.telemetry-summary {
+  text-align: left;
+}
+
+.telemetry-summary dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+}
+
+.telemetry-summary dd {
+  margin: 0;
+  font-weight: bold;
+}
+
+.telemetry-summary ol {
+  padding-left: 22px;
+}
+
+.telemetry-summary li {
+  margin-bottom: 10px;
+}
+
+.telemetry-summary li span {
+  display: block;
+}
+
 .dev-panel {
   pointer-events: auto;
   position: absolute;

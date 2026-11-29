@@ -1,11 +1,12 @@
 import { useRef, useState } from 'preact/hooks';
-import { formatGameDate, formatSilver } from '../i18n/format';
-import { t } from '../i18n/t';
+import { formatGameDate, formatNumber, formatSilver } from '../i18n/format';
+import { t, type TranslationKey } from '../i18n/t';
 import type { BrowserSaves } from '../store/BrowserSaves';
 import { SAVE_SLOTS, type SaveSlot } from '../store/BrowserSaveStorage';
 import type { ClientStore } from '../store/ClientStore';
+import type { PlaytestTelemetry } from '../store/PlaytestTelemetry';
 
-type View = 'home' | 'new' | 'save' | 'load' | 'confirm';
+type View = 'home' | 'new' | 'save' | 'load' | 'confirm' | 'telemetry';
 type Pending =
   { kind: 'save'; slot: SaveSlot } | { kind: 'import'; file: File };
 
@@ -13,10 +14,18 @@ function slotName(slot: SaveSlot): string {
   return t(`ui.save.${slot}`);
 }
 
+function duration(ms: number): string {
+  return t('ui.telemetry.duration', {
+    minutes: formatNumber(Math.floor(ms / 60000)),
+    seconds: String(Math.floor(ms / 1000) % 60).padStart(2, '0'),
+  });
+}
+
 export function GameMenu({
   kind,
   store,
   saves,
+  telemetry,
   onPlay,
   onResume,
   onMain,
@@ -24,6 +33,7 @@ export function GameMenu({
   kind: 'main' | 'game';
   store: ClientStore;
   saves: BrowserSaves;
+  telemetry: PlaytestTelemetry;
   onPlay: () => void;
   onResume: () => void;
   onMain: () => void;
@@ -38,6 +48,7 @@ export function GameMenu({
   const latest = [...slots].sort((a, b) =>
     b.savedAt.localeCompare(a.savedAt),
   )[0];
+  const report = telemetry.report.value;
 
   async function run(action: () => Promise<void>, after?: () => void) {
     setBusy(true);
@@ -58,6 +69,7 @@ export function GameMenu({
       setMessage(t('ui.menu.nameRequired'));
       return;
     }
+    telemetry.startNewGame();
     store.newGame(Math.floor(Math.random() * 0x100000000), playerName);
     onPlay();
   }
@@ -104,7 +116,7 @@ export function GameMenu({
         aria-modal="true"
         aria-label={t('ui.hud.menu')}
       >
-        <h2>{view === 'home' ? t('ui.title') : t(`ui.menu.${view}`)}</h2>
+        <h2>{view === 'home' ? t('ui.title') : view === 'telemetry' ? t('ui.telemetry.title') : t(`ui.menu.${view}`)}</h2>
         {message && (
           <p class="menu-error" role="alert">
             {message}
@@ -145,6 +157,9 @@ export function GameMenu({
                 >
                   {t('ui.menu.import')}
                 </button>
+                <button disabled={!report} onClick={() => setView('telemetry')} type="button">
+                  {t('ui.telemetry.title')}
+                </button>
               </>
             ) : (
               <>
@@ -179,6 +194,9 @@ export function GameMenu({
                 </button>
                 <button disabled={busy} onClick={onMain} type="button">
                   {t('ui.menu.exit')}
+                </button>
+                <button disabled={!report} onClick={() => setView('telemetry')} type="button">
+                  {t('ui.telemetry.title')}
                 </button>
               </>
             )}
@@ -249,6 +267,31 @@ export function GameMenu({
             <button disabled={busy} onClick={confirm} type="button">
               {t('ui.menu.confirm')}
             </button>
+          </div>
+        )}
+        {view === 'telemetry' && report && (
+          <div class="telemetry-summary">
+            <dl>
+              <dt>{t('ui.telemetry.realTime')}</dt><dd>{duration(report.realTimeMs)}</dd>
+              <dt>{t('ui.telemetry.pause')}</dt><dd>{duration(report.pausedMs)}</dd>
+              <dt>{t('ui.telemetry.port')}</dt><dd>{duration(report.portMs)}</dd>
+              <dt>{t('ui.telemetry.sea')}</dt><dd>{duration(report.seaMs)}</dd>
+              <dt>{t('ui.telemetry.voyages')}</dt><dd>{formatNumber(report.voyages.filter((voyage) => voyage.realDurationMs !== null).length)}</dd>
+              <dt>{t('ui.telemetry.trades')}</dt><dd>{formatNumber(report.tradesCount)}</dd>
+              <dt>{t('ui.telemetry.goal')}</dt><dd>{report.goalAfterActiveMs === null ? t('ui.telemetry.notReached') : duration(report.goalAfterActiveMs)}</dd>
+            </dl>
+            <h3>{t('ui.telemetry.voyageDetails')}</h3>
+            {report.voyages.length === 0 && <p>{t('ui.telemetry.noVoyages')}</p>}
+            <ol>
+              {report.voyages.map((voyage) => (
+                <li key={voyage.index}>
+                  <span>{t(`ports.${voyage.fromPortId}.name` as TranslationKey)} → {voyage.toPortId ? t(`ports.${voyage.toPortId}.name` as TranslationKey) : t('ui.telemetry.atSea')}</span>
+                  <span>{voyage.realDurationMs === null ? t('ui.telemetry.inProgress') : duration(voyage.realDurationMs)} · {formatSilver(voyage.profit)}</span>
+                </li>
+              ))}
+            </ol>
+            {telemetry.error.value && <p role="alert">{t('ui.telemetry.storageError')}</p>}
+            <button onClick={() => telemetry.download()} type="button">{t('ui.telemetry.export')}</button>
           </div>
         )}
         {view !== 'home' && (

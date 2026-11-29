@@ -7,6 +7,7 @@ import { formatGameDate, formatNumber, formatSilver } from '../i18n/format';
 import { t, type TranslationKey } from '../i18n/t';
 import type { ClientStore } from '../store/ClientStore';
 import type { BrowserSaves } from '../store/BrowserSaves';
+import type { PlaytestTelemetry } from '../store/PlaytestTelemetry';
 import { Compass } from './Compass';
 import { DevPanel } from './DevPanel';
 import { GameMenu } from './GameMenu';
@@ -40,11 +41,13 @@ function eventMessage(event: GameEvent): string | null {
 export function App({
   store,
   saves,
+  telemetry,
   onReturnToShip,
   getFps,
 }: {
   store: ClientStore;
   saves: BrowserSaves;
+  telemetry: PlaytestTelemetry;
   onReturnToShip: () => void;
   getFps: () => number;
 }) {
@@ -132,16 +135,20 @@ export function App({
         kind={mode}
         store={store}
         saves={saves}
+        telemetry={telemetry}
         onPlay={() => {
+          telemetry.setActive(true);
           store.menuActive.value = false;
           setMode('play');
         }}
         onResume={() => {
+          telemetry.setActive(true);
           store.setPaused(wasPaused.current);
           store.menuActive.value = false;
           setMode('play');
         }}
         onMain={() => {
+          telemetry.setActive(false);
           store.setPaused(true);
           store.menuActive.value = true;
           void saves.refreshSlots();
