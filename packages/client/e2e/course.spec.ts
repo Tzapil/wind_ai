@@ -7,13 +7,19 @@ type App = {
 };
 
 async function clickWorld(page: Page, x: number, y: number): Promise<void> {
+  await page.waitForFunction(({ x, y }) => {
+    const { game } = (window as typeof window & { poputnogo: App }).poputnogo;
+    const camera = game.scene.getScene('SeaScene').cameras.main;
+    return camera.worldView.contains(x, y);
+  }, { x, y });
   const point = await page.evaluate(({ x, y }) => {
     const { game } = (window as typeof window & { poputnogo: App }).poputnogo;
     const camera = game.scene.getScene('SeaScene').cameras.main;
     const ratio = game.canvas.width / game.canvas.clientWidth;
+    const rect = game.canvas.getBoundingClientRect();
     return {
-      x: ((x - camera.worldView.x) * camera.zoom) / ratio,
-      y: ((y - camera.worldView.y) * camera.zoom) / ratio,
+      x: rect.left + ((x - camera.worldView.x) * camera.zoom) / ratio,
+      y: rect.top + ((y - camera.worldView.y) * camera.zoom) / ratio,
     };
   }, { x, y });
   await page.mouse.click(point.x, point.y);
