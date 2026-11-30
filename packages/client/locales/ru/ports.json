@@ -3,5 +3,13 @@
   "ports.istanbul.name": "Стамбул",
   "ports.alexandria.name": "Александрия",
   "ports.beirut.name": "Бейрут",
-  "ports.venice.name": "Венеция"
+  "ports.venice.name": "Венеция",
+  "ports.genoa.name": "Генуя",
+  "ports.marseille.name": "Марсель",
+  "ports.barcelona.name": "Барселона",
+  "ports.seville.name": "Севилья (Санлукар)",
+  "ports.lisbon.name": "Лиссабон",
+  "ports.algiers.name": "Алжир",
+  "ports.tunis.name": "Тунис",
+  "ports.birgu.name": "Биргу"
 }

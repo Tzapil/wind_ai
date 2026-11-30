@@ -4,6 +4,7 @@ import { WindDefSchema } from '@poputnogo-vetra/core';
 import type { PortId, WindDef } from '@poputnogo-vetra/core';
 import { asset } from '../assets/manifest';
 import { t } from '../i18n/t';
+import type { TranslationKey } from '../i18n/t';
 import { MapLand } from './MapLand';
 import { WindAndLight } from './WindAndLight';
 import {
@@ -37,7 +38,7 @@ const coastSchema = z.object({
   ]),
 });
 const portSchema = z.object({
-  id: z.enum(['athens', 'istanbul', 'alexandria', 'beirut', 'venice']),
+  id: z.string().min(1),
   lon: z.number(),
   lat: z.number(),
 });
@@ -180,7 +181,7 @@ export class SeaScene extends Phaser.Scene {
         .setOrigin(...markerAsset.anchor)
         .setDepth(4);
       const label = this.add
-        .text(x, y, t(`ports.${port.id}.name`), {
+        .text(x, y, t(`ports.${port.id}.name` as TranslationKey), {
           fontFamily: 'PT Serif',
           fontSize: '18px',
           color: '#382e25',

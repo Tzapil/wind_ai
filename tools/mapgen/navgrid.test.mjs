@@ -101,7 +101,7 @@ describe('generated navigation grid', () => {
       expect(waterAt(lon, lat)).toBe(false);
   });
 
-  it('connects all five ports, including Istanbul through the Dardanelles and Marmara', () => {
+  it('connects all thirteen ports, including Istanbul through the Dardanelles and Marmara', () => {
     const start = ports.athens.anchorage;
     const connected = reachable(indexOf(start.x, start.y));
     for (const [id, port] of Object.entries(ports)) {
@@ -133,8 +133,16 @@ describe('generated navigation grid', () => {
       expect(waterIndex(indexOf(center.x + offset, center.y))).toBe(true);
   });
 
+  it('keeps the Bonifacio, Messina and Gibraltar corridors open', () => {
+    for (const [name, lon, lat] of [
+      ['Bonifacio', 9.2, 41.25],
+      ['Messina', 15.61, 38.2],
+      ['Gibraltar', -5.62, 35.96],
+    ]) expect(waterAt(lon, lat), name).toBe(true);
+  });
+
   it('merges generated port positions without changing the source data', () => {
-    expect(Object.keys(ports)).toHaveLength(5);
+    expect(Object.keys(ports)).toHaveLength(13);
     for (const port of sourcePorts) {
       expect(port).not.toHaveProperty('anchorage');
       expect(port).not.toHaveProperty('exitHeading');

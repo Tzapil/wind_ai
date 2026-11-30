@@ -17,6 +17,24 @@
       0.5
     ]
   },
+  "good.cloth.icon": {
+    "file": "good-cloth-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.coffee.icon": {
+    "file": "good-coffee-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
   "good.copper.icon": {
     "file": "good-copper-icon.png",
     "width": 48,
@@ -26,8 +44,26 @@
       0.5
     ]
   },
+  "good.coral.icon": {
+    "file": "good-coral-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
   "good.cotton.icon": {
     "file": "good-cotton-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.dates.icon": {
+    "file": "good-dates-icon.png",
     "width": 48,
     "height": 48,
     "anchor": [
@@ -62,8 +98,71 @@
       0.5
     ]
   },
+  "good.iron.icon": {
+    "file": "good-iron-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.leather.icon": {
+    "file": "good-leather-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.marble.icon": {
+    "file": "good-marble-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.olive_oil.icon": {
+    "file": "good-olive_oil-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
   "good.pepper.icon": {
     "file": "good-pepper-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.salt.icon": {
+    "file": "good-salt-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.salted_fish.icon": {
+    "file": "good-salted_fish-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.silk.icon": {
+    "file": "good-silk-icon.png",
     "width": 48,
     "height": 48,
     "anchor": [
@@ -80,8 +179,35 @@
       0.5
     ]
   },
+  "good.sugar.icon": {
+    "file": "good-sugar-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.weapons.icon": {
+    "file": "good-weapons-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
   "good.wine.icon": {
     "file": "good-wine-icon.png",
+    "width": 48,
+    "height": 48,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "good.wool.icon": {
+    "file": "good-wool-icon.png",
     "width": 48,
     "height": 48,
     "anchor": [
@@ -107,8 +233,26 @@
       0.5
     ]
   },
+  "port.algiers.bg": {
+    "file": "port-algiers-bg.png",
+    "width": 640,
+    "height": 360,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
   "port.athens.bg": {
     "file": "port-athens-bg.png",
+    "width": 640,
+    "height": 360,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "port.barcelona.bg": {
+    "file": "port-barcelona-bg.png",
     "width": 640,
     "height": 360,
     "anchor": [
@@ -125,8 +269,35 @@
       0.5
     ]
   },
+  "port.birgu.bg": {
+    "file": "port-birgu-bg.png",
+    "width": 640,
+    "height": 360,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "port.genoa.bg": {
+    "file": "port-genoa-bg.png",
+    "width": 640,
+    "height": 360,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
   "port.istanbul.bg": {
     "file": "port-istanbul-bg.png",
+    "width": 640,
+    "height": 360,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "port.lisbon.bg": {
+    "file": "port-lisbon-bg.png",
     "width": 640,
     "height": 360,
     "anchor": [
@@ -141,6 +312,33 @@
     "anchor": [
       0.5,
       1
+    ]
+  },
+  "port.marseille.bg": {
+    "file": "port-marseille-bg.png",
+    "width": 640,
+    "height": 360,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "port.seville.bg": {
+    "file": "port-seville-bg.png",
+    "width": 640,
+    "height": 360,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "port.tunis.bg": {
+    "file": "port-tunis-bg.png",
+    "width": 640,
+    "height": 360,
+    "anchor": [
+      0.5,
+      0.5
     ]
   },
   "port.venice.bg": {

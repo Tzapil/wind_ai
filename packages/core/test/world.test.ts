@@ -91,7 +91,7 @@ describe('simulation scaffold', () => {
     const athens = data.ports.find(
       (port) => port.id === data.balance.startPortId,
     )!;
-    expect(world.schemaVersion).toBe(6);
+    expect(world.schemaVersion).toBe(7);
     expect(world.tick).toBe(200);
     expect(world.player).toMatchObject({
       name: 'Captain',
@@ -107,8 +107,8 @@ describe('simulation scaffold', () => {
         morale: 100,
       },
     });
-    expect(Object.keys(world.ports)).toHaveLength(5);
-    expect(Object.keys(world.ports.athens!.market)).toHaveLength(10);
+    expect(Object.keys(world.ports)).toHaveLength(13);
+    expect(Object.keys(world.ports.athens!.market)).toHaveLength(24);
     expect(world.ports.athens!.market.wine!.stock).toBeGreaterThanOrEqual(320);
     expect(world.ports.athens!.market.wine!.stock).toBeLessThanOrEqual(480);
     expect(world.stats).toEqual({

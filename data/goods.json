@@ -12,9 +12,51 @@
     "weight": 1
   },
   {
+    "id": "olive_oil",
+    "category": 1,
+    "basePrice": 18,
+    "weight": 1
+  },
+  {
+    "id": "salt",
+    "category": 1,
+    "basePrice": 8,
+    "weight": 1
+  },
+  {
+    "id": "salted_fish",
+    "category": 1,
+    "basePrice": 12,
+    "weight": 1
+  },
+  {
+    "id": "wool",
+    "category": 1,
+    "basePrice": 16,
+    "weight": 1
+  },
+  {
+    "id": "leather",
+    "category": 1,
+    "basePrice": 22,
+    "weight": 1
+  },
+  {
     "id": "honey",
     "category": 1,
     "basePrice": 25,
+    "weight": 1
+  },
+  {
+    "id": "sugar",
+    "category": 2,
+    "basePrice": 35,
+    "weight": 1
+  },
+  {
+    "id": "dates",
+    "category": 2,
+    "basePrice": 28,
     "weight": 1
   },
   {
@@ -24,15 +66,9 @@
     "weight": 1
   },
   {
-    "id": "cedar",
+    "id": "cloth",
     "category": 2,
-    "basePrice": 34,
-    "weight": 1
-  },
-  {
-    "id": "soap",
-    "category": 2,
-    "basePrice": 38,
+    "basePrice": 45,
     "weight": 1
   },
   {
@@ -42,9 +78,33 @@
     "weight": 1
   },
   {
-    "id": "glass",
+    "id": "iron",
+    "category": 2,
+    "basePrice": 32,
+    "weight": 1
+  },
+  {
+    "id": "soap",
+    "category": 2,
+    "basePrice": 38,
+    "weight": 1
+  },
+  {
+    "id": "cedar",
+    "category": 2,
+    "basePrice": 34,
+    "weight": 1
+  },
+  {
+    "id": "marble",
+    "category": 2,
+    "basePrice": 42,
+    "weight": 1
+  },
+  {
+    "id": "silk",
     "category": 3,
-    "basePrice": 85,
+    "basePrice": 90,
     "weight": 1
   },
   {
@@ -54,9 +114,33 @@
     "weight": 1
   },
   {
+    "id": "glass",
+    "category": 3,
+    "basePrice": 85,
+    "weight": 1
+  },
+  {
+    "id": "coral",
+    "category": 3,
+    "basePrice": 95,
+    "weight": 1
+  },
+  {
+    "id": "weapons",
+    "category": 3,
+    "basePrice": 120,
+    "weight": 1
+  },
+  {
     "id": "pepper",
     "category": 4,
     "basePrice": 180,
+    "weight": 1
+  },
+  {
+    "id": "coffee",
+    "category": 4,
+    "basePrice": 160,
     "weight": 1
   }
 ]

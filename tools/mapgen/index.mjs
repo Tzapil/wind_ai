@@ -9,6 +9,7 @@ import mapshaper from 'mapshaper';
 
 import { project, scaleAt } from '../../packages/core/src/util/geo.ts';
 import { anchorPort, buildGrid, debugPng, encodeGrid } from './navgrid.mjs';
+import { loadTables } from '../databuild/tables.mjs';
 
 const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -174,14 +175,15 @@ async function run() {
   await writeFile(outputPath, `${JSON.stringify(result)}\n`);
   process.stdout.write(`Wrote ${path.relative(root, outputPath)}\n`);
 
-  const [straits, barriers, ports, wind] = await Promise.all([
+  const [straits, barriers, balance, wind] = await Promise.all([
     readFile(path.join(root, 'data/map/straits.json'), 'utf8').then(JSON.parse),
     readFile(path.join(root, 'data/map/barriers.json'), 'utf8').then(
       JSON.parse,
     ),
-    readFile(path.join(root, 'data/ports.json'), 'utf8').then(JSON.parse),
+    readFile(path.join(root, 'data/balance.json'), 'utf8').then(JSON.parse),
     readFile(path.join(root, 'data/wind.json'), 'utf8').then(JSON.parse),
   ]);
+  const { ports } = await loadTables(path.join(root, 'data'), balance.marketTargets);
   const { grid, overlay, connected } = buildGrid(
     projected,
     result.bbox,

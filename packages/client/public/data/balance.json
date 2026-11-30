@@ -29,6 +29,11 @@
     }
   },
   "batchSize": 5,
+  "marketTargets": {
+    "producer": 400,
+    "consumer": 80,
+    "neutral": 120
+  },
   "roleMul": {
     "producer": 0.6,
     "neutral": 1,

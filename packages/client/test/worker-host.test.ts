@@ -185,7 +185,7 @@ describe('worker host', () => {
     });
     try {
       const loaded = await loadGameData(urls);
-      expect(loaded.ports).toHaveLength(5);
+      expect(loaded.ports).toHaveLength(13);
       expect(loaded.nav.width).toBeGreaterThan(0);
     } finally {
       vi.unstubAllGlobals();

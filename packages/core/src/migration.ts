@@ -44,7 +44,7 @@ export type SkillWorldState = Omit<WorldState, 'schemaVersion' | 'captains'> & {
 export function upgradeWorldState(
   state: LegacyWorldState | PreviousWorldState | PrototypeWorldState | ActorWorldState | SkillWorldState | WorldState,
 ): WorldState {
-  if (state.schemaVersion === 6) return state;
+  if (state.schemaVersion === 6 || state.schemaVersion === 7) return state;
   if (state.schemaVersion === 5) return {
     ...state,
     schemaVersion: 6,

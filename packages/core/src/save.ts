@@ -130,7 +130,7 @@ const actorShipSchema = shipSchema.extend({
 
 /** Shape of the current JSON-compatible simulation state. */
 export const WorldStateSchema = z.strictObject({
-  schemaVersion: z.literal(6),
+  schemaVersion: z.literal(7),
   seed: integer,
   tick: nonnegative,
   rng: z.strictObject({ wind: rng, market: rng, misc: rng }),
@@ -167,6 +167,7 @@ export const WorldStateSchema = z.strictObject({
   stats: statsSchema,
 }) satisfies z.ZodType<WorldState>;
 
+const worldV6Schema = WorldStateSchema.extend({ schemaVersion: z.literal(6) });
 const worldV5Schema = WorldStateSchema.extend({
   schemaVersion: z.literal(5),
   captains: z.record(z.string(), captainSchema.omit({
@@ -314,7 +315,7 @@ function validateReferences(state: WorldState, data: GameData): void {
       throw new SaveError('Invalid save: market goods do not match game data');
 }
 
-const migrations: readonly ((state: unknown) => unknown)[] = [
+const migrations: readonly ((state: unknown, data: GameData) => unknown)[] = [
   (value) => {
     const state = parse(worldV0Schema, value, 'state v0');
     return {
@@ -361,6 +362,26 @@ const migrations: readonly ((state: unknown) => unknown)[] = [
   },
   (value) => (value as { schemaVersion?: number }).schemaVersion === 6
     ? value : upgradeWorldState(parse(worldV5Schema, value, 'state v5')),
+  (value, data) => {
+    const state = parse(worldV6Schema, value, 'state v6');
+    const portIds = new Set(data.ports.map((port) => port.id));
+    const goodIds = new Set(data.goods.map((good) => good.id));
+    for (const [id, port] of Object.entries(state.ports)) {
+      if (!portIds.has(id) || Object.keys(port.market).some((goodId) => !goodIds.has(goodId))) {
+        throw new SaveError('Invalid save: unknown market reference');
+      }
+    }
+    const ports = Object.fromEntries(data.ports.map((port) => [port.id, {
+      market: Object.fromEntries(data.goods.map((good) => [good.id,
+        state.ports[port.id]?.market[good.id] ?? {
+          stock: port.market[good.id]!.target,
+          target: port.market[good.id]!.target,
+          history: [],
+        },
+      ])),
+    }]));
+    return { ...state, schemaVersion: 7, ports };
+  },
 ];
 
 /** Creates a detached save; the client replaces savedAt when writing it. */
@@ -407,7 +428,7 @@ export function deserialize(file: unknown, data: GameData): WorldState {
     version < migrations.length;
     version += 1
   )
-    state = migrations[version]!(state);
+    state = migrations[version]!(state, data);
   const loaded = parse(WorldStateSchema, state, 'state');
   if (loaded.seed !== envelope.seed)
     throw new SaveError('Invalid save: seed does not match state');

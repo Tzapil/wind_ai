@@ -104,6 +104,7 @@ export const BalanceSchema = z.strictObject({
     max: z.number().finite().optional(),
   })),
   batchSize: positive,
+  marketTargets: z.strictObject({ producer: positive, consumer: positive, neutral: positive }),
   roleMul: z.strictObject({
     producer: z.number().finite().positive(),
     neutral: z.number().finite().positive(),

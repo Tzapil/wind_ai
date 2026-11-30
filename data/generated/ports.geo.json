@@ -33,5 +33,61 @@
       "y": -5681.83
     },
     "exitHeading": 90
+  },
+  "genoa": {
+    "anchorage": {
+      "x": 992.1600000000001,
+      "y": -5522.83
+    },
+    "exitHeading": 180
+  },
+  "marseille": {
+    "anchorage": {
+      "x": 595.1600000000001,
+      "y": -5350.83
+    },
+    "exitHeading": 270
+  },
+  "barcelona": {
+    "anchorage": {
+      "x": 245.16000000000008,
+      "y": -5061.83
+    },
+    "exitHeading": 90
+  },
+  "seville": {
+    "anchorage": {
+      "x": -706.8399999999999,
+      "y": -4404.83
+    },
+    "exitHeading": 270
+  },
+  "lisbon": {
+    "anchorage": {
+      "x": -1014.8399999999999,
+      "y": -4674.83
+    },
+    "exitHeading": 53.13010235415595
+  },
+  "algiers": {
+    "anchorage": {
+      "x": 342.1600000000001,
+      "y": -4402.83
+    },
+    "exitHeading": 80.53767779197437
+  },
+  "tunis": {
+    "anchorage": {
+      "x": 1145.16,
+      "y": -4405.83
+    },
+    "exitHeading": 90
+  },
+  "birgu": {
+    "anchorage": {
+      "x": 1615.16,
+      "y": -4281.83
+    },
+    "exitHeading": 90
   }
 }

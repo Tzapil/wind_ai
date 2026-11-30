@@ -17,17 +17,62 @@
         "target": 400,
         "sells": true
       },
+      "olive_oil": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salt": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salted_fish": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wool": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "leather": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
       "honey": {
         "role": "producer",
         "target": 300,
         "sells": true
+      },
+      "sugar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "dates": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
       },
       "cotton": {
         "role": "neutral",
         "target": 120,
         "sells": false
       },
-      "cedar": {
+      "cloth": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "copper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "iron": {
         "role": "neutral",
         "target": 120,
         "sells": false
@@ -37,12 +82,17 @@
         "target": 120,
         "sells": false
       },
-      "copper": {
+      "cedar": {
         "role": "neutral",
         "target": 120,
         "sells": false
       },
-      "glass": {
+      "marble": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "silk": {
         "role": "neutral",
         "target": 120,
         "sells": false
@@ -52,7 +102,27 @@
         "target": 120,
         "sells": false
       },
+      "glass": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "coral": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "weapons": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
       "pepper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "coffee": {
         "role": "neutral",
         "target": 120,
         "sells": false
@@ -77,9 +147,44 @@
         "target": 80,
         "sells": false
       },
+      "olive_oil": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salt": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salted_fish": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wool": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "leather": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
       "honey": {
         "role": "consumer",
         "target": 60,
+        "sells": false
+      },
+      "sugar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "dates": {
+        "role": "neutral",
+        "target": 120,
         "sells": false
       },
       "cotton": {
@@ -87,7 +192,17 @@
         "target": 120,
         "sells": false
       },
-      "cedar": {
+      "cloth": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "copper": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "iron": {
         "role": "neutral",
         "target": 120,
         "sells": false
@@ -97,9 +212,24 @@
         "target": 70,
         "sells": false
       },
-      "copper": {
+      "cedar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "marble": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "silk": {
+        "role": "neutral",
+        "target": 120,
+        "sells": true
+      },
+      "carpets": {
         "role": "producer",
-        "target": 400,
+        "target": 300,
         "sells": true
       },
       "glass": {
@@ -107,14 +237,24 @@
         "target": 120,
         "sells": false
       },
-      "carpets": {
-        "role": "producer",
-        "target": 300,
-        "sells": true
+      "coral": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "weapons": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
       },
       "pepper": {
         "role": "neutral",
         "target": 120,
+        "sells": false
+      },
+      "coffee": {
+        "role": "consumer",
+        "target": 80,
         "sells": false
       }
     }
@@ -137,7 +277,42 @@
         "target": 120,
         "sells": false
       },
+      "olive_oil": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salt": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salted_fish": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wool": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "leather": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
       "honey": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "sugar": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "dates": {
         "role": "neutral",
         "target": 120,
         "sells": false
@@ -147,12 +322,7 @@
         "target": 450,
         "sells": true
       },
-      "cedar": {
-        "role": "consumer",
-        "target": 80,
-        "sells": false
-      },
-      "soap": {
+      "cloth": {
         "role": "neutral",
         "target": 120,
         "sells": false
@@ -162,9 +332,29 @@
         "target": 80,
         "sells": false
       },
-      "glass": {
+      "iron": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "soap": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cedar": {
         "role": "consumer",
-        "target": 60,
+        "target": 80,
+        "sells": false
+      },
+      "marble": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "silk": {
+        "role": "neutral",
+        "target": 120,
         "sells": false
       },
       "carpets": {
@@ -172,9 +362,29 @@
         "target": 120,
         "sells": false
       },
+      "glass": {
+        "role": "consumer",
+        "target": 60,
+        "sells": false
+      },
+      "coral": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "weapons": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
       "pepper": {
         "role": "producer",
         "target": 300,
+        "sells": true
+      },
+      "coffee": {
+        "role": "producer",
+        "target": 400,
         "sells": true
       }
     }
@@ -197,7 +407,42 @@
         "target": 70,
         "sells": false
       },
+      "olive_oil": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salt": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salted_fish": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wool": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "leather": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
       "honey": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "sugar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "dates": {
         "role": "neutral",
         "target": 120,
         "sells": false
@@ -207,12 +452,7 @@
         "target": 120,
         "sells": false
       },
-      "cedar": {
-        "role": "producer",
-        "target": 400,
-        "sells": true
-      },
-      "soap": {
+      "cloth": {
         "role": "neutral",
         "target": 120,
         "sells": false
@@ -222,12 +462,47 @@
         "target": 120,
         "sells": false
       },
+      "iron": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "soap": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cedar": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "marble": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "silk": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "carpets": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
       "glass": {
         "role": "neutral",
         "target": 120,
         "sells": false
       },
-      "carpets": {
+      "coral": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "weapons": {
         "role": "neutral",
         "target": 120,
         "sells": false
@@ -236,6 +511,11 @@
         "role": "neutral",
         "target": 120,
         "sells": true
+      },
+      "coffee": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
       }
     }
   },
@@ -257,7 +537,42 @@
         "target": 120,
         "sells": false
       },
+      "olive_oil": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salt": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salted_fish": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wool": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "leather": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
       "honey": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "sugar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "dates": {
         "role": "neutral",
         "target": 120,
         "sells": false
@@ -267,7 +582,17 @@
         "target": 70,
         "sells": false
       },
-      "cedar": {
+      "cloth": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "copper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "iron": {
         "role": "neutral",
         "target": 120,
         "sells": false
@@ -277,17 +602,37 @@
         "target": 400,
         "sells": true
       },
-      "copper": {
+      "cedar": {
         "role": "neutral",
         "target": 120,
         "sells": false
+      },
+      "marble": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "silk": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "carpets": {
+        "role": "neutral",
+        "target": 120,
+        "sells": true
       },
       "glass": {
         "role": "producer",
         "target": 350,
         "sells": true
       },
-      "carpets": {
+      "coral": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "weapons": {
         "role": "neutral",
         "target": 120,
         "sells": false
@@ -295,6 +640,1051 @@
       "pepper": {
         "role": "consumer",
         "target": 60,
+        "sells": false
+      },
+      "coffee": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      }
+    }
+  },
+  {
+    "id": "genoa",
+    "lat": 44.41,
+    "lon": 8.93,
+    "nation": "italian",
+    "provisionPrice": 4,
+    "crewHirePrice": 18,
+    "market": {
+      "grain": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "wine": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "olive_oil": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salt": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salted_fish": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wool": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "leather": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "honey": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "sugar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "dates": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cotton": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cloth": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "copper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "iron": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "soap": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cedar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "marble": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "silk": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "carpets": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "glass": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "coral": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "weapons": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "pepper": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "coffee": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      }
+    }
+  },
+  {
+    "id": "marseille",
+    "lat": 43.3,
+    "lon": 5.37,
+    "nation": "french",
+    "provisionPrice": 3,
+    "crewHirePrice": 14,
+    "market": {
+      "grain": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wine": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "olive_oil": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "salt": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "salted_fish": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wool": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "leather": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "honey": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "sugar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "dates": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cotton": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cloth": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "copper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "iron": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "soap": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "cedar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "marble": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "silk": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "carpets": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "glass": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "coral": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "weapons": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "pepper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "coffee": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      }
+    }
+  },
+  {
+    "id": "barcelona",
+    "lat": 41.38,
+    "lon": 2.18,
+    "nation": "spanish",
+    "provisionPrice": 3,
+    "crewHirePrice": 14,
+    "market": {
+      "grain": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wine": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "olive_oil": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salt": {
+        "role": "neutral",
+        "target": 120,
+        "sells": true
+      },
+      "salted_fish": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wool": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "leather": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "honey": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "sugar": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "dates": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cotton": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cloth": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "copper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "iron": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "soap": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cedar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "marble": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "silk": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "carpets": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "glass": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "coral": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "weapons": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "pepper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "coffee": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      }
+    }
+  },
+  {
+    "id": "seville",
+    "lat": 36.78,
+    "lon": -6.35,
+    "nation": "spanish",
+    "provisionPrice": 3,
+    "crewHirePrice": 14,
+    "market": {
+      "grain": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wine": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "olive_oil": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "salt": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salted_fish": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wool": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "leather": {
+        "role": "neutral",
+        "target": 120,
+        "sells": true
+      },
+      "honey": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "sugar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "dates": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cotton": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cloth": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "copper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "iron": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "soap": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cedar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "marble": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "silk": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "carpets": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "glass": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "coral": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "weapons": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "pepper": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "coffee": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      }
+    }
+  },
+  {
+    "id": "lisbon",
+    "lat": 38.72,
+    "lon": -9.14,
+    "nation": "portuguese",
+    "provisionPrice": 3,
+    "crewHirePrice": 14,
+    "market": {
+      "grain": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wine": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "olive_oil": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salt": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "salted_fish": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "wool": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "leather": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "honey": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "sugar": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "dates": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cotton": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cloth": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "copper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "iron": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "soap": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cedar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "marble": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "silk": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "carpets": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "glass": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "coral": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "weapons": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "pepper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "coffee": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      }
+    }
+  },
+  {
+    "id": "algiers",
+    "lat": 36.75,
+    "lon": 3.05,
+    "nation": "ottoman",
+    "provisionPrice": 3,
+    "crewHirePrice": 12,
+    "market": {
+      "grain": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wine": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "olive_oil": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salt": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salted_fish": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wool": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "leather": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "honey": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "sugar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "dates": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "cotton": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cloth": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "copper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "iron": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "soap": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cedar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "marble": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "silk": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "carpets": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "glass": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "coral": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "weapons": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "pepper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "coffee": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      }
+    }
+  },
+  {
+    "id": "tunis",
+    "lat": 36.8,
+    "lon": 10.3,
+    "nation": "spanish",
+    "provisionPrice": 3,
+    "crewHirePrice": 12,
+    "market": {
+      "grain": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wine": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "olive_oil": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "salt": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salted_fish": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wool": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "leather": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "honey": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "sugar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "dates": {
+        "role": "neutral",
+        "target": 120,
+        "sells": true
+      },
+      "cotton": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cloth": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "copper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "iron": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "soap": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cedar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "marble": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "silk": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "carpets": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "glass": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "coral": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "weapons": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "pepper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "coffee": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      }
+    }
+  },
+  {
+    "id": "birgu",
+    "lat": 35.89,
+    "lon": 14.52,
+    "nation": "neutral",
+    "provisionPrice": 3,
+    "crewHirePrice": 12,
+    "market": {
+      "grain": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "wine": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "olive_oil": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "salt": {
+        "role": "neutral",
+        "target": 120,
+        "sells": true
+      },
+      "salted_fish": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "wool": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "leather": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "honey": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "sugar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "dates": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cotton": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "cloth": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "copper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "iron": {
+        "role": "consumer",
+        "target": 80,
+        "sells": false
+      },
+      "soap": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "cedar": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "marble": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "silk": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "carpets": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "glass": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "coral": {
+        "role": "producer",
+        "target": 400,
+        "sells": true
+      },
+      "weapons": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "pepper": {
+        "role": "neutral",
+        "target": 120,
+        "sells": false
+      },
+      "coffee": {
+        "role": "neutral",
+        "target": 120,
         "sells": false
       }
     }
