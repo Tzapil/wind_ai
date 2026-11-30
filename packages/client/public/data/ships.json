@@ -1,0 +1,101 @@
+[
+  {
+    "id": "tartane",
+    "vmaxKn": 7,
+    "hold": 60,
+    "crewMin": 4,
+    "crewMax": 12,
+    "turnDegPerTick": 4,
+    "hull": 300,
+    "sailHp": 100,
+    "gunsPerSide": 2,
+    "armor": 0,
+    "tier": 0,
+    "price": 0,
+    "navigation": 1,
+    "shipyards": [
+      "athens",
+      "genoa",
+      "barcelona",
+      "seville",
+      "venice",
+      "istanbul",
+      "alexandria",
+      "beirut",
+      "marseille",
+      "lisbon",
+      "algiers",
+      "tunis",
+      "birgu"
+    ]
+  },
+  {
+    "id": "pinnace",
+    "vmaxKn": 7,
+    "hold": 160,
+    "crewMin": 8,
+    "crewMax": 20,
+    "turnDegPerTick": 2.857142857,
+    "hull": 550,
+    "sailHp": 150,
+    "gunsPerSide": 3,
+    "armor": 1,
+    "tier": 1,
+    "price": 4000,
+    "navigation": 10,
+    "shipyards": [
+      "athens",
+      "genoa",
+      "barcelona",
+      "seville",
+      "venice",
+      "istanbul"
+    ]
+  },
+  {
+    "id": "xebec",
+    "vmaxKn": 10,
+    "hold": 80,
+    "crewMin": 10,
+    "crewMax": 30,
+    "turnDegPerTick": 4.571428571,
+    "hull": 450,
+    "sailHp": 140,
+    "gunsPerSide": 4,
+    "armor": 0,
+    "tier": 1,
+    "price": 4500,
+    "navigation": 10,
+    "shipyards": [
+      "athens",
+      "genoa",
+      "barcelona",
+      "seville",
+      "venice",
+      "istanbul"
+    ]
+  },
+  {
+    "id": "galiot",
+    "vmaxKn": 8,
+    "hold": 70,
+    "crewMin": 15,
+    "crewMax": 40,
+    "turnDegPerTick": 3.428571429,
+    "hull": 600,
+    "sailHp": 160,
+    "gunsPerSide": 6,
+    "armor": 2,
+    "tier": 1,
+    "price": 5500,
+    "navigation": 10,
+    "shipyards": [
+      "athens",
+      "genoa",
+      "barcelona",
+      "seville",
+      "venice",
+      "istanbul"
+    ]
+  }
+]

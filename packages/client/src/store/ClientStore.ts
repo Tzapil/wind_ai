@@ -14,6 +14,7 @@ const dataUrls: DataUrls = {
   goods: '/data/goods.json',
   ports: '/data/ports.json',
   ship: '/data/ship.json',
+  ships: '/data/ships.json',
   wind: '/data/wind.json',
   balance: '/data/balance.json',
   skills: '/data/skills.json',
@@ -68,8 +69,8 @@ export class ClientStore {
   }
 
   /** Starts a world after the worker has loaded its static data. */
-  newGame(seed: number, playerName: string): void {
-    this.start({ type: 'newGame', seed, playerName });
+  newGame(seed: number, playerName: string, shipName?: string): void {
+    this.start({ type: 'newGame', seed, playerName, ...(shipName ? { shipName } : {}) });
   }
 
   /** Loads a saved world after the worker has loaded its static data. */

@@ -8,7 +8,7 @@ import { initialSkills } from './skills.js';
 /** Creates the initial, serializable world from static data and a seed. */
 export function createWorld(
   data: GameData,
-  opts: { seed: number; playerName: string },
+  opts: { seed: number; playerName: string; shipName?: string | undefined },
 ): WorldState {
   if (!Number.isSafeInteger(opts.seed))
     throw new RangeError('Seed must be a safe integer');
@@ -55,7 +55,7 @@ export function createWorld(
   }
 
   const state: WorldState = {
-    schemaVersion: 7,
+    schemaVersion: 8,
     seed: opts.seed,
     tick: START_TICK,
     rng,
@@ -99,6 +99,7 @@ export function createWorld(
     stats: { voyages: [], totalProfit: 0, tradesCount: 0 },
   };
   const actors = promotePlayer(state.player, state.stats, startPort.nation);
+  actors.ship.name = opts.shipName?.trim() ?? '';
   state.captains[PLAYER_CAPTAIN_ID] = actors.captain;
   state.captains[PLAYER_CAPTAIN_ID]!.skills = initialSkills(data.skills ?? []);
   state.ships[PLAYER_SHIP_ID] = actors.ship;

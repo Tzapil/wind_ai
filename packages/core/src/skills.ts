@@ -13,7 +13,7 @@ export function xpToLevel(level: number): number {
   return total;
 }
 
-function formulaValue(rule: XpRule, event: GameEvent): number {
+export function formulaValue(rule: XpRule, event: GameEvent): number {
   const formula = rule.formula;
   if (formula.kind === 'const') return formula.value;
   const raw = (event as unknown as Record<string, unknown>)[formula.field];
@@ -26,7 +26,7 @@ function formulaValue(rule: XpRule, event: GameEvent): number {
 export function awardEventXp(state: WorldState, data: GameData, captain: Captain, event: GameEvent): GameEvent[] {
   const gained: GameEvent[] = [];
   for (const rule of data.xpRules ?? []) {
-    if (rule.event !== event.type || !captain.skills[rule.skill]) continue;
+    if (rule.event !== event.type || !rule.skill || !captain.skills[rule.skill]) continue;
     let amount = formulaValue(rule, event);
     for (const condition of rule.mulIf ?? []) {
       if (Object.entries(condition.cond).every(([key, value]) =>

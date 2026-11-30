@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { BalanceSchema, gameTimeOf, provisionDays as calculateProvisionDays, statValue } from '@poputnogo-vetra/core';
 import type { GameEvent } from '@poputnogo-vetra/core';
 import balance from '../../../../data/balance.json';
-import shipDef from '../../../../data/ship.json';
+import shipsJson from '../../../../data/ships.json';
 import { formatGameDate, formatNumber, formatSilver } from '../i18n/format';
 import { t, type TranslationKey } from '../i18n/t';
 import type { ClientStore } from '../store/ClientStore';
@@ -171,6 +171,8 @@ export function App({
 
   const { state } = snapshot;
   const ship = state.player.ship;
+  const shipDef = shipsJson.find((item) => item.id === ship.typeId)!;
+  const ownedShip = state.ships[state.captains[state.playerCaptainId]?.shipId ?? ''];
   const atSea = state.player.location.kind === 'sea';
   const portId =
     state.player.location.kind === 'port' ? state.player.location.portId : null;
@@ -285,7 +287,7 @@ export function App({
           </aside>
 
           <section class="hud-ship hud-surface" aria-label={t('ui.hud.ship')}>
-            <div class="hud-section-title">{t('ui.hud.ship')}</div>
+            <div class="hud-section-title">{ownedShip?.name || t(`ui.shipyard.type.${ship.typeId}` as TranslationKey)}</div>
             <div class="hud-ship-grid">
               <div class="hud-stat">
                 <span>{t('ui.hud.speed')}</span>

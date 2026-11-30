@@ -129,7 +129,7 @@ function mergeWind(wind, geo) {
 }
 
 async function build() {
-  const names = ['goods', 'ports', 'ship', 'wind', 'balance', 'skills', 'abilities', 'xpRules'];
+  const names = ['goods', 'ports', 'ship', 'ships', 'wind', 'balance', 'skills', 'abilities', 'xpRules'];
   const jsonRaw = Object.fromEntries(
     await Promise.all(
       ['wind', 'balance', 'abilities', 'xpRules'].map(async (name) => [
@@ -156,9 +156,10 @@ async function build() {
   }
   await validateAssets(source);
 
-  const [goodNames, portNames] = await Promise.all([
+  const [goodNames, portNames, shipNames] = await Promise.all([
     readJson(resolve(root, 'packages/client/locales/ru/goods.json')),
     readJson(resolve(root, 'packages/client/locales/ru/ports.json')),
+    readJson(resolve(root, 'packages/client/locales/ru/ui.json')),
   ]);
   for (const good of source.goods) {
     if (typeof goodNames[`goods.${good.id}.name`] !== 'string') {
@@ -172,6 +173,11 @@ async function build() {
       throw new Error(
         `packages/client/locales/ru/ports.json: missing ports.${port.id}.name`,
       );
+    }
+  }
+  for (const ship of source.ships) {
+    if (typeof shipNames[`ui.shipyard.type.${ship.id}`] !== 'string') {
+      throw new Error(`packages/client/locales/ru/ui.json: missing ui.shipyard.type.${ship.id}`);
     }
   }
 
@@ -205,7 +211,7 @@ async function build() {
     return;
   }
   await mkdir(outputDir, { recursive: true });
-  for (const name of ['goods', 'ports', 'ship', 'skills']) {
+  for (const name of ['goods', 'ports', 'ship', 'ships', 'skills']) {
     await writeFile(resolve(dataDir, `${name}.json`), `${JSON.stringify(source[name], null, 2)}\n`);
   }
   for (const name of names) {

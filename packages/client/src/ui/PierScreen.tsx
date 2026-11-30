@@ -17,13 +17,13 @@ import balanceJson from '../../../../data/balance.json';
 import skillsJson from '../../../../data/skills.json';
 import abilitiesJson from '../../../../data/abilities.json';
 import portsJson from '../../../../data/ports.json';
-import shipJson from '../../../../data/ship.json';
+import shipsJson from '../../../../data/ships.json';
 import { formatNumber, formatSilver } from '../i18n/format';
 import { t, type TranslationKey } from '../i18n/t';
 import type { ClientStore } from '../store/ClientStore';
 
 const ports = portsJson;
-const shipDef = ShipDefSchema.parse(shipJson);
+const ships = ShipDefSchema.array().parse(shipsJson);
 const balance = BalanceSchema.parse(balanceJson);
 let dataRequest: Promise<GameData> | null = null;
 
@@ -44,7 +44,7 @@ function loadData(): Promise<GameData> {
       return {
         goods: [],
         ports: PortDefSchema.array().parse(portsData),
-        ships: [shipDef],
+        ships,
         wind: WindDefSchema.parse(windData),
         balance,
         skills: skillsJson.map((item) => SkillDefSchema.parse(item)),
@@ -117,6 +117,7 @@ export function PierScreen({
   );
   if (!state) return null;
   const ship = state.player.ship;
+  const shipDef = ships.find((item) => item.id === ship.typeId)!;
   const port = ports.find((candidate) => candidate.id === portId)!;
   const cargo = ship.cargo.reduce((sum, lot) => sum + lot.qty, 0);
   const holdMax = statValue(state, { balance }, state.playerCaptainId,

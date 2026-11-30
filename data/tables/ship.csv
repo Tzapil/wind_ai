@@ -1,2 +1,5 @@
-id,vmaxKn,hold,crewMin,crewMax,turnDegPerTick,hull,sailHp,gunsPerSide
-tartane,7,60,4,12,4,300,100,2
+id,vmaxKn,hold,crewMin,crewMax,turnDegPerTick,hull,sailHp,gunsPerSide,armor,tier,price,navigation,shipyards
+tartane,7,60,4,12,4,300,100,2,0,0,0,1,"[""athens"",""genoa"",""barcelona"",""seville"",""venice"",""istanbul"",""alexandria"",""beirut"",""marseille"",""lisbon"",""algiers"",""tunis"",""birgu""]"
+pinnace,7,160,8,20,2.857142857,550,150,3,1,1,4000,10,"[""athens"",""genoa"",""barcelona"",""seville"",""venice"",""istanbul""]"
+xebec,10,80,10,30,4.571428571,450,140,4,0,1,4500,10,"[""athens"",""genoa"",""barcelona"",""seville"",""venice"",""istanbul""]"
+galiot,8,70,15,40,3.428571429,600,160,6,2,1,5500,10,"[""athens"",""genoa"",""barcelona"",""seville"",""venice"",""istanbul""]"

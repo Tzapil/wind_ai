@@ -26,5 +26,57 @@
         "mul": 3
       }
     ]
+  },
+  {
+    "event": "DistanceSailed",
+    "shipBranch": "maneuverability",
+    "formula": {
+      "kind": "field",
+      "field": "km",
+      "div": 1,
+      "min": 0
+    }
+  },
+  {
+    "event": "LandingCompleted",
+    "shipBranch": "maneuverability",
+    "formula": {
+      "kind": "const",
+      "value": 20
+    }
+  },
+  {
+    "event": "CannonHit",
+    "shipBranch": "armament",
+    "formula": {
+      "kind": "const",
+      "value": 1
+    }
+  },
+  {
+    "event": "ShipSunk",
+    "shipBranch": "armament",
+    "formula": {
+      "kind": "const",
+      "value": 50
+    }
+  },
+  {
+    "event": "BoardedShip",
+    "shipBranch": "armament",
+    "formula": {
+      "kind": "const",
+      "value": 50
+    }
+  },
+  {
+    "event": "TradeProfit",
+    "shipBranch": "construction",
+    "formula": {
+      "kind": "field",
+      "field": "profit",
+      "div": 1,
+      "min": 0
+    }
   }
 ]

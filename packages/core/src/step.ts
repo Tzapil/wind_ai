@@ -23,6 +23,7 @@ import { applySkillCommand, awardEventXp } from './skills.js';
 import { applyProgressionCommand, awardProgressionEvent, portAccess } from './progression.js';
 import { realDistance } from './util/geo.js';
 import { TICKS_PER_HOUR } from './time.js';
+import { applyShipCommand, awardShipXp } from './shipyard.js';
 
 const id = z.string().min(1);
 const qty = z.number().int().positive();
@@ -57,6 +58,8 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('ChooseNation'), nationId: id }),
   z.strictObject({ type: z.literal('ClaimTitle') }),
   z.strictObject({ type: z.literal('DonateToTreasury'), points: qty }),
+  z.strictObject({ type: z.literal('BuyShip'), shipTypeId: id, name: z.string().trim().min(1).max(60) }),
+  z.strictObject({ type: z.literal('RenameShip'), name: z.string().trim().min(1).max(60) }),
   z.strictObject({ type: z.literal('DevTeleport'), portId: id }),
   z.strictObject({
     type: z.literal('DevAddSilver'),
@@ -191,6 +194,9 @@ function applyCommand(
     case 'ClaimTitle':
     case 'DonateToTreasury':
       return applyProgressionCommand(state, command, data);
+    case 'BuyShip':
+    case 'RenameShip':
+      return applyShipCommand(state, command, data);
     case 'DevTeleport': {
       const port = data.ports.find((item) => item.id === command.portId);
       if (!port) return rejection(command, 'unknown_port');
@@ -249,7 +255,6 @@ export function step(
   data: GameData,
 ): GameEvent[] {
   syncPlayerView(state, 'toActors');
-  const shipId = playerShipId(state);
   const captain = state.captains[state.playerCaptainId]!;
   const events: GameEvent[] = [];
   // 1. Commands, including validation and rejection.
@@ -258,6 +263,7 @@ export function step(
     if (Array.isArray(event)) events.push(...event);
     else if (event) events.push(event);
   }
+  const shipId = playerShipId(state);
   // 2. Time and daily systems.
   state.tick += 1;
   if (state.tick % TICKS_PER_DAY === 0) {
@@ -304,6 +310,7 @@ export function step(
   const progressionEvents: GameEvent[] = [];
   for (const event of events) {
     skillEvents.push(...awardEventXp(state, data, captain, event));
+    awardShipXp(state.ships[shipId]!, data, event);
     if (event.type === 'PortLeft') voyageIndex += 1;
     if (event.type === 'TradeExecuted') captain.stats.tradesCount += 1;
     if (event.type === 'TradeProfit') {

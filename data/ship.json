@@ -7,5 +7,24 @@
   "turnDegPerTick": 4,
   "hull": 300,
   "sailHp": 100,
-  "gunsPerSide": 2
+  "gunsPerSide": 2,
+  "armor": 0,
+  "tier": 0,
+  "price": 0,
+  "navigation": 1,
+  "shipyards": [
+    "athens",
+    "genoa",
+    "barcelona",
+    "seville",
+    "venice",
+    "istanbul",
+    "alexandria",
+    "beirut",
+    "marseille",
+    "lisbon",
+    "algiers",
+    "tunis",
+    "birgu"
+  ]
 }

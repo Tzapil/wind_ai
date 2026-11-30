@@ -3,13 +3,14 @@ import { SourceGameDataSchema } from '../src/data/schemas';
 import goods from '../../../data/goods.json';
 import ports from '../../../data/ports.json';
 import ship from '../../../data/ship.json';
+import ships from '../../../data/ships.json';
 import wind from '../../../data/wind.json';
 import balance from '../../../data/balance.json';
 import skills from '../../../data/skills.json';
 import abilities from '../../../data/abilities.json';
 import xpRules from '../../../data/xp-rules.json';
 
-const validData = { goods, ports, ship, wind, balance, skills, abilities, xpRules };
+const validData = { goods, ports, ship, ships, wind, balance, skills, abilities, xpRules };
 
 function modified(change: (data: typeof validData) => void): typeof validData {
   const copy = structuredClone(validData);

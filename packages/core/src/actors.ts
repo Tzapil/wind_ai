@@ -54,6 +54,8 @@ export function promotePlayer(
   const ship: Ship = {
     ...player.ship,
     id: PLAYER_SHIP_ID,
+    name: '',
+    xp: { maneuverability: 0, armament: 0, construction: 0 },
     ownerId: PLAYER_CAPTAIN_ID,
     refitLevel: 0,
     nav: navFromShip(player.ship),
