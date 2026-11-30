@@ -16,6 +16,9 @@ const dataUrls: DataUrls = {
   ship: '/data/ship.json',
   wind: '/data/wind.json',
   balance: '/data/balance.json',
+  skills: '/data/skills.json',
+  abilities: '/data/abilities.json',
+  xpRules: '/data/xp-rules.json',
   navgrid: '/data/navgrid.bin',
 };
 

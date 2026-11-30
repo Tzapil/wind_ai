@@ -9,7 +9,7 @@ import type {
 import { TICKS_PER_DAY, gameTimeOf } from './time.js';
 import { advanceWind, changeDailyWind } from './wind.js';
 import { findRoute } from './nav/pathfinding.js';
-import { advanceShip } from './movement.js';
+import { advanceShip, REAL_KM_PER_KNOT_TICK } from './movement.js';
 import { advanceMarkets, recordPriceNote } from './market.js';
 import { applyTrade } from './trading.js';
 import {
@@ -19,6 +19,9 @@ import {
 } from './provisions.js';
 import { actorForShip, playerShipId, syncPlayerView } from './actors.js';
 import { setDebugModifier } from './modifiers.js';
+import { applySkillCommand, awardEventXp } from './skills.js';
+import { realDistance } from './util/geo.js';
+import { TICKS_PER_HOUR } from './time.js';
 
 const id = z.string().min(1);
 const qty = z.number().int().positive();
@@ -47,6 +50,9 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('DismissCrew'), count: qty }),
   z.strictObject({ type: z.literal('BuyProvisions'), qty }),
   z.strictObject({ type: z.literal('SellProvisions'), qty }),
+  z.strictObject({ type: z.literal('BuyAbility'), abilityId: id }),
+  z.strictObject({ type: z.literal('BecomeMaster'), skillId: id }),
+  z.strictObject({ type: z.literal('RenounceMaster'), skillId: id }),
   z.strictObject({ type: z.literal('DevTeleport'), portId: id }),
   z.strictObject({
     type: z.literal('DevAddSilver'),
@@ -171,6 +177,10 @@ function applyCommand(
     case 'BuyProvisions':
     case 'SellProvisions':
       return applyPortCommand(state, command, data, shipId);
+    case 'BuyAbility':
+    case 'BecomeMaster':
+    case 'RenounceMaster':
+      return applySkillCommand(state, command, data);
     case 'DevTeleport': {
       const port = data.ports.find((item) => item.id === command.portId);
       if (!port) return rejection(command, 'unknown_port');
@@ -252,8 +262,24 @@ export function step(
   events.push(...advanceWind(state));
   // 4. Navigation.
   for (const id of Object.keys(state.ships).sort()) {
+    const vessel = state.ships[id]!;
+    const before = { x: vessel.x, y: vessel.y, speedKn: vessel.speedKn };
     const shipEvents = advanceShip(state, data, id);
+    const distanceKm = Math.min(realDistance(before, vessel),
+      Math.max(before.speedKn, vessel.speedKn) * REAL_KM_PER_KNOT_TICK);
+    if (distanceKm > 0) state.captains[vessel.ownerId]!.sailedKm += distanceKm;
     if (id === shipId) events.push(...shipEvents);
+  }
+  if (state.tick % TICKS_PER_HOUR === 0) {
+    for (const id of Object.keys(state.captains).sort()) {
+      const sailor = state.captains[id]!;
+      if (sailor.location.kind !== 'sea' && sailor.sailedKm < 1) continue;
+      const km = Math.floor(sailor.sailedKm);
+      sailor.sailedKm -= km;
+      const distance: GameEvent = { type: 'DistanceSailed', km, inStorm: false };
+      if (id === state.playerCaptainId) events.push(distance);
+      else awardEventXp(state, data, sailor, distance);
+    }
   }
   // 5. Provision consumption.
   for (const id of Object.keys(state.ships).sort()) {
@@ -264,7 +290,9 @@ export function step(
   // Sales at a destination belong to the completed voyage until the next PortLeft.
   const departures = events.filter((event) => event.type === 'PortLeft').length;
   let voyageIndex = captain.stats.voyages.length - departures - 1;
+  const skillEvents: GameEvent[] = [];
   for (const event of events) {
+    skillEvents.push(...awardEventXp(state, data, captain, event));
     if (event.type === 'PortLeft') voyageIndex += 1;
     if (event.type === 'TradeExecuted') captain.stats.tradesCount += 1;
     if (event.type === 'TradeProfit') {
@@ -274,6 +302,7 @@ export function step(
         voyage.profit += event.profit;
     }
   }
+  events.push(...skillEvents);
   syncPlayerView(state, 'fromActors');
   return events;
 }

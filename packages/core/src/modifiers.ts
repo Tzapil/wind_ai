@@ -1,11 +1,13 @@
 import type { CaptainId, GameData, NationId, WorldState } from './types.js';
+import { skillEffects } from './skills.js';
 
 export type StatId =
   | 'ship.vmax' | 'ship.turn' | 'ship.hold' | 'ship.hullMax' | 'ship.armor' | 'ship.crewMax'
   | 'gun.reload' | 'gun.accuracy' | 'gun.damage' | 'gun.range'
   | 'boarding.power' | 'boarding.losses'
   | 'trade.duty' | 'trade.sellMul' | 'trade.buyMul' | 'crew.hirePrice'
-  | 'provisions.consumption' | 'landing.findChance' | 'storm.damage' | 'xp.mul';
+  | 'provisions.consumption' | 'landing.findChance' | 'storm.damage' | 'xp.mul'
+  | 'wind.beatingMul' | 'nav.tackOffsetKm' | 'trade.batchSize';
 
 export interface ModifierContext {
   inCombat?: boolean;
@@ -25,20 +27,25 @@ export interface Modifier {
   when?: ModifierContext;
 }
 
+type ModifierData = Pick<GameData, 'balance' | 'skills' | 'abilities'>;
+
 export type ModifierProvider = (
-  state: WorldState, data: Pick<GameData, 'balance'>, captainId: CaptainId,
+  state: WorldState, data: ModifierData, captainId: CaptainId,
 ) => Modifier[];
 
 type CacheEntry = { captainVersion: number; shipVersion: number; value: number; breakdown: Modifier[] };
 const cache = new WeakMap<WorldState, Map<string, CacheEntry>>();
 const debug = new WeakMap<WorldState, Map<CaptainId, Modifier[]>>();
 
-function debugProvider(state: WorldState, _data: Pick<GameData, 'balance'>, captainId: CaptainId): Modifier[] {
+function debugProvider(state: WorldState, _data: ModifierData, captainId: CaptainId): Modifier[] {
   return debug.get(state)?.get(captainId) ?? [];
 }
 
 /** Add new systems here; providers must bump modVersion when their sources change. */
-export const modifierProviders: ModifierProvider[] = [debugProvider];
+export const modifierProviders: ModifierProvider[] = [debugProvider, (state, data, captainId) => {
+  const captain = state.captains[captainId];
+  return captain ? skillEffects(data.skills ?? [], data.abilities ?? [], captain) : [];
+}];
 
 /** Only call from step; debug bonuses are intentionally session-local. */
 export function setDebugModifier(state: WorldState, captainId: CaptainId, modifier: Modifier | null): void {
@@ -62,13 +69,14 @@ function matches(when: ModifierContext | undefined, ctx: ModifierContext): boole
 
 /** Returns a stat and every applied source, cached by actor versions and context. */
 export function statValue(
-  state: WorldState, data: Pick<GameData, 'balance'>, captainId: CaptainId,
+  state: WorldState, data: ModifierData, captainId: CaptainId,
   stat: StatId, base: number, ctx: ModifierContext = {},
 ): { value: number; breakdown: Modifier[] } {
   const captain = state.captains[captainId];
   if (!captain) throw new RangeError(`Unknown captain: ${captainId}`);
   const shipVersion = captain.shipId ? state.ships[captain.shipId]?.modVersion ?? 0 : 0;
-  const key = JSON.stringify([captainId, stat, base, ctx.inCombat, ctx.nation, ctx.goodCategory]);
+  const key = JSON.stringify([captainId, stat, base, ctx.inCombat, ctx.nation, ctx.goodCategory,
+    !!data.skills, !!data.abilities]);
   let entries = cache.get(state);
   if (!entries) {
     entries = new Map();

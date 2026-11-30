@@ -4,6 +4,9 @@ import type {
   PortDef,
   ShipDef,
   WindDef,
+  SkillDef,
+  AbilityDef,
+  XpRule,
 } from './data/schemas.js';
 
 export type GoodId = string;
@@ -36,10 +39,13 @@ export interface GameData {
   wind: WindDef;
   balance: Balance;
   nav: NavGrid;
+  skills?: SkillDef[];
+  abilities?: AbilityDef[];
+  xpRules?: XpRule[];
 }
 
 export interface WorldState {
-  schemaVersion: 4;
+  schemaVersion: 5;
   seed: number;
   tick: number;
   rng: { wind: RngState; market: RngState; misc: RngState };
@@ -90,7 +96,8 @@ export interface Captain {
   nationId: NationId;
   silver: number;
   shipId: ShipId | null;
-  skills: Record<SkillId, { level: number; xp: number; master: boolean }>;
+  skills: Record<SkillId, { level: number; xp: number; master: boolean; maxLevel: number }>;
+  sailedKm: number;
   abilities: AbilityId[];
   abilityPoints: number;
   fame: number;
@@ -191,6 +198,9 @@ export type Command =
   | { type: 'DismissCrew'; count: number }
   | { type: 'BuyProvisions'; qty: number }
   | { type: 'SellProvisions'; qty: number }
+  | { type: 'BuyAbility'; abilityId: AbilityId }
+  | { type: 'BecomeMaster'; skillId: SkillId }
+  | { type: 'RenounceMaster'; skillId: SkillId }
   | { type: 'DevTeleport'; portId: PortId }
   | { type: 'DevAddSilver'; amount: number }
   | { type: 'DevSetWind'; regionId: string; fromDeg: number }
@@ -210,6 +220,13 @@ export type RejectReason =
   | 'unreachable'
   | 'unknown_port'
   | 'unknown_good'
+  | 'skill_locked'
+  | 'skill_level_low'
+  | 'ability_owned'
+  | 'not_enough_ability_points'
+  | 'no_teacher'
+  | 'master_limit'
+  | 'not_master'
   | 'dev_disabled'
   | 'invalid_command'
   | 'not_implemented';
@@ -255,6 +272,10 @@ export type GameEvent =
   | { type: 'ProvisionsBought'; qty: number; cost: number }
   | { type: 'ProvisionsSold'; qty: number; revenue: number }
   | { type: 'ProvisionsExhausted' }
+  | { type: 'DistanceSailed'; km: number; inStorm: boolean }
+  | { type: 'SkillLeveled'; skillId: SkillId; level: number }
+  | { type: 'AbilityBought'; abilityId: AbilityId; cost: number }
+  | { type: 'MasteryChanged'; skillId: SkillId; master: boolean }
   | { type: 'GoalReached'; goalId: 'pinnace_savings' }
   | { type: 'CommandRejected'; command: Command['type']; reason: RejectReason };
 

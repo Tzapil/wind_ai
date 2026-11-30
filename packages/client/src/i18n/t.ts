@@ -5,13 +5,15 @@ import goods from '../../locales/ru/goods.json';
 import ports from '../../locales/ru/ports.json';
 import events from '../../locales/ru/events.json';
 import tutorial from '../../locales/ru/tutorial.json';
+import skills from '../../locales/ru/skills.json';
 
 export type TranslationKey =
   | keyof typeof ui
   | keyof typeof goods
   | keyof typeof ports
   | keyof typeof events
-  | keyof typeof tutorial;
+  | keyof typeof tutorial
+  | keyof typeof skills;
 export type UnitKey = Extract<keyof typeof goods, `goods.${string}.unit`>;
 
 const i18n = i18next.createInstance();
@@ -23,7 +25,7 @@ void i18n.use(ICU).init({
   keySeparator: false,
   resources: {
     ru: {
-      translation: { ...ui, ...goods, ...ports, ...events, ...tutorial },
+      translation: { ...ui, ...goods, ...ports, ...events, ...tutorial, ...skills },
     },
   },
 });

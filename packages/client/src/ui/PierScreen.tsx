@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import {
   BalanceSchema,
+  SkillDefSchema,
+  AbilityDefSchema,
   PortDefSchema,
   ShipDefSchema,
   WindDefSchema,
@@ -12,6 +14,8 @@ import {
 } from '@poputnogo-vetra/core';
 import type { GameData } from '@poputnogo-vetra/core';
 import balanceJson from '../../../../data/balance.json';
+import skillsJson from '../../../../data/skills.json';
+import abilitiesJson from '../../../../data/abilities.json';
 import portsJson from '../../../../data/ports.json';
 import shipJson from '../../../../data/ship.json';
 import { formatNumber, formatSilver } from '../i18n/format';
@@ -43,6 +47,8 @@ function loadData(): Promise<GameData> {
         ships: [shipDef],
         wind: WindDefSchema.parse(windData),
         balance,
+        skills: skillsJson.map((item) => SkillDefSchema.parse(item)),
+        abilities: abilitiesJson.map((item) => AbilityDefSchema.parse(item)),
         nav: parseNavGrid(new Uint8Array(gridData)),
       };
     })

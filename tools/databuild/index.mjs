@@ -128,12 +128,12 @@ function mergeWind(wind, geo) {
 }
 
 async function build() {
-  const names = ['goods', 'ports', 'ship', 'wind', 'balance'];
+  const names = ['goods', 'ports', 'ship', 'wind', 'balance', 'skills', 'abilities', 'xpRules'];
   const raw = Object.fromEntries(
     await Promise.all(
       names.map(async (name) => [
         name,
-        await readJson(resolve(dataDir, `${name}.json`)),
+        await readJson(resolve(dataDir, `${name === 'xpRules' ? 'xp-rules' : name}.json`)),
       ]),
     ),
   );
@@ -187,7 +187,7 @@ async function build() {
   await mkdir(outputDir, { recursive: true });
   for (const name of names) {
     await writeFile(
-      resolve(outputDir, `${name}.json`),
+      resolve(outputDir, `${name === 'xpRules' ? 'xp-rules' : name}.json`),
       `${JSON.stringify(output[name], null, 2)}\n`,
     );
   }

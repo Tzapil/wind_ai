@@ -978,3 +978,28 @@ body {
   margin: 0;
   text-align: right;
 }
+
+.skill-master {
+  padding: 16px;
+  max-height: min(55vh, 520px);
+  overflow: auto;
+}
+
+.skill-master-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.skill-ability {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.skill-price-breakdown {
+  border-top: 1px solid currentColor;
+  margin-top: 12px;
+}

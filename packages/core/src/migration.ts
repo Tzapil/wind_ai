@@ -26,11 +26,34 @@ export type PrototypeWorldState = Omit<PreviousWorldState, 'schemaVersion' | 'pl
   player: PlayerState;
 };
 
+export type ActorWorldState = Omit<WorldState, 'schemaVersion' | 'captains'> & {
+  schemaVersion: 4;
+  captains: Record<string, Omit<WorldState['captains'][string], 'sailedKm' | 'skills'> & {
+    skills: Record<string, { level: number; xp: number; master: boolean }>;
+  }>;
+};
+
 /** Upgrades prototype worlds without mutating the loaded state. */
 export function upgradeWorldState(
-  state: LegacyWorldState | PreviousWorldState | PrototypeWorldState | WorldState,
+  state: LegacyWorldState | PreviousWorldState | PrototypeWorldState | ActorWorldState | WorldState,
 ): WorldState {
-  if (state.schemaVersion === 4) return state;
+  if (state.schemaVersion === 5) return state;
+  if (state.schemaVersion === 4) return {
+    ...state,
+    schemaVersion: 5,
+    captains: Object.fromEntries(Object.entries(state.captains).map(([id, captain]) => [id, {
+      ...captain,
+      skills: {
+        ...(captain.kind === 'player' ? Object.fromEntries(
+          ['navigation', 'trading', 'gunnery', 'boarding']
+            .map((skill) => [skill, { level: 1, xp: 0, master: false, maxLevel: 1 }]),
+        ) : {}),
+        ...Object.fromEntries(Object.entries(captain.skills)
+          .map(([skill, progress]) => [skill, { ...progress, maxLevel: progress.level }])),
+      },
+      sailedKm: 0,
+    }])),
+  };
   let prototype: PrototypeWorldState;
   if (state.schemaVersion === 3) {
     prototype = state;
@@ -56,7 +79,7 @@ export function upgradeWorldState(
     };
   }
   const { captain, ship } = promotePlayer(prototype.player, prototype.stats, 'neutral');
-  const upgraded: WorldState = {
+  const upgraded: ActorWorldState = {
     ...prototype,
     schemaVersion: 4,
     captains: { [PLAYER_CAPTAIN_ID]: captain },
@@ -64,6 +87,7 @@ export function upgradeWorldState(
     playerCaptainId: PLAYER_CAPTAIN_ID,
     nextId: 2,
   };
-  syncPlayerView(upgraded, 'fromActors');
-  return upgraded;
+  const result = upgradeWorldState(upgraded);
+  syncPlayerView(result, 'fromActors');
+  return result;
 }

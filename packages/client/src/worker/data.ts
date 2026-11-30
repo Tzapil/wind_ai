@@ -4,6 +4,9 @@ import {
   PortDefSchema,
   ShipDefSchema,
   WindDefSchema,
+  SkillDefSchema,
+  AbilityDefSchema,
+  XpRuleSchema,
   parseNavGrid,
 } from '@poputnogo-vetra/core';
 import type { GameData } from '@poputnogo-vetra/core';
@@ -19,12 +22,15 @@ async function get(url: string, binary = false): Promise<unknown> {
 
 /** Fetches and validates the generated static data once inside the worker. */
 export async function loadGameData(urls: DataUrls): Promise<GameData> {
-  const [goods, ports, ship, wind, balance, navgrid] = await Promise.all([
+  const [goods, ports, ship, wind, balance, skills, abilities, xpRules, navgrid] = await Promise.all([
     get(urls.goods),
     get(urls.ports),
     get(urls.ship),
     get(urls.wind),
     get(urls.balance),
+    get(urls.skills),
+    get(urls.abilities),
+    get(urls.xpRules),
     get(urls.navgrid, true),
   ]);
   if (!(navgrid instanceof ArrayBuffer))
@@ -35,6 +41,9 @@ export async function loadGameData(urls: DataUrls): Promise<GameData> {
     ships: [ShipDefSchema.parse(ship)],
     wind: WindDefSchema.parse(wind),
     balance: BalanceSchema.parse(balance),
+    skills: z.array(SkillDefSchema).parse(skills),
+    abilities: z.array(AbilityDefSchema).parse(abilities),
+    xpRules: z.array(XpRuleSchema).parse(xpRules),
     nav: parseNavGrid(new Uint8Array(navgrid)),
   };
 }

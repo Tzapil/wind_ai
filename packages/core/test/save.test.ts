@@ -41,7 +41,7 @@ describe('core saves', () => {
     for (let i = 0; i < 400; i += 1) step(world, [], data);
     const before = hashState(world);
     const file = serialize(world);
-    expect(file.schemaVersion).toBe(4);
+    expect(file.schemaVersion).toBe(5);
     expect(file.seed).toBe(world.seed);
     expect(file.savedAt).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(hashState(deserialize(JSON.parse(JSON.stringify(file)), data))).toBe(
@@ -54,10 +54,31 @@ describe('core saves', () => {
   it('migrates the committed version 0 sample through every version', () => {
     const loaded = deserialize(v0Save, data);
     const original = createWorld(data, { seed: 31, playerName: 'Captain' });
-    expect(loaded.schemaVersion).toBe(4);
+    expect(loaded.schemaVersion).toBe(5);
     expect(hashState(loaded)).toBe(hashState(original));
     expect(v0Save.schemaVersion).toBe(0);
     expect(v0Save.state).not.toHaveProperty('goals');
+  });
+
+  it('migrates version 4 actors into the skill state without mutating the source', () => {
+    const original = createWorld(data, { seed: 31, playerName: 'Captain' });
+    const file = serialize(original);
+    const old = structuredClone(file) as unknown as {
+      schemaVersion: number;
+      state: { schemaVersion: number; captains: Record<string, Record<string, unknown>> };
+    };
+    old.schemaVersion = 4;
+    old.state.schemaVersion = 4;
+    for (const captain of Object.values(old.state.captains)) {
+      delete captain.sailedKm;
+      for (const progress of Object.values(captain.skills as Record<string, Record<string, unknown>>))
+        delete progress.maxLevel;
+    }
+    const loaded = deserialize(old, data);
+    expect(loaded.schemaVersion).toBe(5);
+    expect(loaded.captains[loaded.playerCaptainId]!.skills.navigation)
+      .toEqual({ level: 1, xp: 0, master: false, maxLevel: 1 });
+    expect(old.state.captains.cap_1).not.toHaveProperty('sailedKm');
   });
 
   it('rejects garbage, foreign files, mismatched versions, and bad state with useful errors', () => {

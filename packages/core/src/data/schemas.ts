@@ -138,6 +138,45 @@ export const BalanceSchema = z.strictObject({
   desertionRatePerDay: fraction,
   provisionSellFactor: fraction,
   voyageProvisionReserve: fraction,
+  skills: z.strictObject({ masterLimit: positive, renounceCost: positive }),
+});
+
+const statEffect = z.strictObject({
+  stat: id,
+  op: z.enum(['add', 'mul']),
+  value: z.number().finite(),
+});
+
+export const SkillDefSchema = z.strictObject({
+  id,
+  startsUnlocked: z.boolean(),
+  teachers: z.array(id),
+  apprenticeCap: z.literal(30),
+  masterCap: z.literal(100),
+  perLevel: z.array(statEffect),
+  abilities: z.array(id),
+});
+
+export const AbilityDefSchema = z.strictObject({
+  id,
+  skillId: id,
+  requiredLevel: positive,
+  cost: positive,
+  tags: z.array(id),
+  passive: z.array(statEffect).optional(),
+});
+
+const xpFormula = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('field'), field: id, div: z.number().finite().positive(), min: z.number().finite().optional() }),
+  z.strictObject({ kind: z.literal('const'), value: z.number().finite().nonnegative() }),
+  z.strictObject({ kind: z.literal('table'), field: id, values: z.record(z.string(), z.number().finite().nonnegative()) }),
+]);
+
+export const XpRuleSchema = z.strictObject({
+  event: id,
+  skill: id,
+  formula: xpFormula,
+  mulIf: z.array(z.strictObject({ cond: z.record(z.string(), z.unknown()), mul: z.number().finite().nonnegative() })).optional(),
 });
 
 export const SourceGameDataSchema = z
@@ -147,6 +186,9 @@ export const SourceGameDataSchema = z
     ship: ShipDefSchema,
     wind: SourceWindDefSchema,
     balance: BalanceSchema,
+    skills: z.array(SkillDefSchema).length(18),
+    abilities: z.array(AbilityDefSchema),
+    xpRules: z.array(XpRuleSchema),
   })
   .superRefine((data, ctx) => {
     const goodIds = new Set<string>();
@@ -222,6 +264,25 @@ export const SourceGameDataSchema = z
         message: 'starting provisions exceed hold',
       });
     }
+    const skillIds = new Set(data.skills.map((skill) => skill.id));
+    const abilityIds = new Set(data.abilities.map((ability) => ability.id));
+    if (skillIds.size !== data.skills.length)
+      ctx.addIssue({ code: 'custom', path: ['skills'], message: 'duplicate skill id' });
+    if (abilityIds.size !== data.abilities.length)
+      ctx.addIssue({ code: 'custom', path: ['abilities'], message: 'duplicate ability id' });
+    for (const [index, skill] of data.skills.entries()) {
+      for (const teacher of skill.teachers) if (!portIds.has(teacher))
+        ctx.addIssue({ code: 'custom', path: ['skills', index, 'teachers'], message: 'unknown teacher port' });
+      for (const ability of skill.abilities) if (!abilityIds.has(ability))
+        ctx.addIssue({ code: 'custom', path: ['skills', index, 'abilities'], message: 'unknown ability' });
+    }
+    for (const [index, ability] of data.abilities.entries()) {
+      if (!skillIds.has(ability.skillId) ||
+        !data.skills.find((skill) => skill.id === ability.skillId)?.abilities.includes(ability.id))
+        ctx.addIssue({ code: 'custom', path: ['abilities', index, 'skillId'], message: 'ability skill mismatch' });
+    }
+    for (const [index, rule] of data.xpRules.entries()) if (!skillIds.has(rule.skill))
+      ctx.addIssue({ code: 'custom', path: ['xpRules', index, 'skill'], message: 'unknown skill' });
   });
 
 export type GoodDef = z.infer<typeof GoodDefSchema>;
@@ -231,3 +292,6 @@ export type ShipDef = z.infer<typeof ShipDefSchema>;
 export type SourceWindDef = z.infer<typeof SourceWindDefSchema>;
 export type WindDef = z.infer<typeof WindDefSchema>;
 export type Balance = z.infer<typeof BalanceSchema>;
+export type SkillDef = z.infer<typeof SkillDefSchema>;
+export type AbilityDef = z.infer<typeof AbilityDefSchema>;
+export type XpRule = z.infer<typeof XpRuleSchema>;

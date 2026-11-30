@@ -87,7 +87,8 @@ const captainSchema = z.strictObject({
   nationId: z.string().min(1),
   silver: nonnegative,
   shipId: z.string().min(1).nullable(),
-  skills: z.record(z.string(), z.strictObject({ level: nonnegative, xp: nonnegative, master: z.boolean() })),
+  skills: z.record(z.string(), z.strictObject({ level: nonnegative, xp: nonnegative, master: z.boolean(), maxLevel: nonnegative })),
+  sailedKm: finite.nonnegative(),
   abilities: z.array(z.string().min(1)),
   abilityPoints: nonnegative,
   fame: nonnegative,
@@ -124,7 +125,7 @@ const actorShipSchema = shipSchema.extend({
 
 /** Shape of the current JSON-compatible simulation state. */
 export const WorldStateSchema = z.strictObject({
-  schemaVersion: z.literal(4),
+  schemaVersion: z.literal(5),
   seed: integer,
   tick: nonnegative,
   rng: z.strictObject({ wind: rng, market: rng, misc: rng }),
@@ -167,6 +168,12 @@ const worldV3Schema = WorldStateSchema.omit({
   playerCaptainId: true,
   nextId: true,
 }).extend({ schemaVersion: z.literal(3) });
+const worldV4Schema = WorldStateSchema.extend({
+  schemaVersion: z.literal(4),
+  captains: z.record(z.string(), captainSchema.omit({ sailedKm: true }).extend({
+    skills: z.record(z.string(), z.strictObject({ level: nonnegative, xp: nonnegative, master: z.boolean() })),
+  })),
+});
 const shipV2Schema = shipSchema.omit({ provisionsExhausted: true });
 const shipV1Schema = shipV2Schema.omit({ routeLegStart: true, tackSide: true });
 const worldV2Schema = z.strictObject({
@@ -330,6 +337,11 @@ const migrations: readonly ((state: unknown) => unknown)[] = [
   },
   (value) => {
     const state = parse(worldV3Schema, value, 'state v3');
+    return upgradeWorldState(state);
+  },
+  (value) => {
+    if ((value as { schemaVersion?: number }).schemaVersion === 5) return value;
+    const state = parse(worldV4Schema, value, 'state v4');
     return upgradeWorldState(state);
   },
 ];
