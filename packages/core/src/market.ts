@@ -10,6 +10,7 @@ import { clamp } from './util/math.js';
 import { chance, uniform } from './util/rng.js';
 import { actorForShip, playerShipId } from './actors.js';
 import { statValue } from './modifiers.js';
+import { availableTradeCategory } from './skills.js';
 
 type TradeSide = QuoteRequest['side'];
 type MarketData = {
@@ -17,6 +18,8 @@ type MarketData = {
   ports: Pick<GameData['ports'][number], 'id' | 'market'>[];
   ships: Pick<GameData['ships'][number], 'id' | 'hold'>[];
   balance: GameData['balance'];
+  skills?: NonNullable<GameData['skills']>;
+  abilities?: NonNullable<GameData['abilities']>;
 };
 
 /** Returns the unit price for a good at a given port stock. */
@@ -120,6 +123,12 @@ export function quoteTrade(
   if (!Number.isSafeInteger(request.qty) || request.qty <= 0)
     return rejected('invalid_qty');
 
+  if (request.side === 'buy' && data.skills?.length) {
+    const level = state.captains[actor?.captain.id ?? state.playerCaptainId]?.skills.trading?.level ?? 1;
+    const maximum = availableTradeCategory(level);
+    if (good.category > maximum) return rejected('skill_level_low');
+  }
+
   const buying = request.side === 'buy';
   if (buying && !port.market[good.id]?.sells)
     return rejected('good_not_sold_here');
@@ -145,7 +154,9 @@ export function quoteTrade(
   let runningStock = stock;
   let total = 0;
   while (remaining > 0) {
-    const quantity = Math.min(remaining, data.balance.batchSize);
+    const batchSize = statValue(state, data, actor?.captain.id ?? state.playerCaptainId,
+      'trade.batchSize', data.balance.batchSize).value;
+    const quantity = Math.min(remaining, batchSize);
     const price = unitPrice(data, port.id, good.id, runningStock, request.side,
       state, actor?.captain.id);
     batches.push({ qty: quantity, unitPrice: price });

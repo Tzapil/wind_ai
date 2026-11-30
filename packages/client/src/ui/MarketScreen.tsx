@@ -1,6 +1,8 @@
 import { useState } from 'preact/hooks';
 import {
   BalanceSchema,
+  SkillDefSchema,
+  AbilityDefSchema,
   GoodDefSchema,
   PortDefSchema,
   ShipDefSchema,
@@ -13,6 +15,8 @@ import goodsJson from '../../../../data/goods.json';
 import portsJson from '../../../../data/ports.json';
 import shipJson from '../../../../data/ship.json';
 import balanceJson from '../../../../data/balance.json';
+import skillsJson from '../../../../data/skills.json';
+import abilitiesJson from '../../../../data/abilities.json';
 import { formatNumber, formatSilver } from '../i18n/format';
 import { t, type TranslationKey } from '../i18n/t';
 import type { ClientStore } from '../store/ClientStore';
@@ -27,6 +31,8 @@ const data = {
   ),
   ships: [ShipDefSchema.parse(shipJson)],
   balance: BalanceSchema.parse(balanceJson),
+  skills: skillsJson.map((item) => SkillDefSchema.parse(item)),
+  abilities: abilitiesJson.map((item) => AbilityDefSchema.parse(item)),
 };
 const TICKS_PER_DAY = 600;
 

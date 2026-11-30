@@ -1,0 +1,4 @@
+[
+  {"event":"TradeProfit","skill":"trading","formula":{"kind":"field","field":"profit","div":1,"min":0}},
+  {"event":"DistanceSailed","skill":"navigation","formula":{"kind":"field","field":"km","div":1,"min":0},"mulIf":[{"cond":{"inStorm":true},"mul":3}]}
+]

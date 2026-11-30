@@ -12,7 +12,7 @@ import { statValue } from './modifiers.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
-const REAL_KM_PER_KNOT_TICK = 0.07408;
+export const REAL_KM_PER_KNOT_TICK = 0.07408;
 const ARRIVAL_SPEED_ALLOWANCE = 1.5;
 const SPEED_SNAP_KN = 0.01;
 
@@ -51,13 +51,14 @@ export function targetSpeed(
   windFromDeg: number,
   vmax = def.vmaxKn,
   hold = def.hold,
+  beatingBonus = 0,
 ): number {
   if (ship.anchored || ship.aground) return 0;
   const theta = Math.abs(angleDifference(ship.heading, windFromDeg));
   return (
     vmax *
     (ship.sails / 2) *
-    pointOfSailMultiplier(theta, balance) *
+    (pointOfSailMultiplier(theta, balance) + (theta <= 45 ? beatingBonus : 0)) *
     crewMultiplier(ship, def, balance) *
     overloadMultiplier(ship, def, balance, hold) *
     (0.4 + (0.6 * ship.sailHp) / def.sailHp) *
@@ -92,11 +93,15 @@ function desiredHeading(
   ship: ShipState,
   windFrom: number,
   data: GameData,
+  state: WorldState,
+  captainId: string,
 ): number {
   const target = ship.route[0]!;
   const direct = bearing(ship, target);
-  const { triggerDeg, tackDeg, maxOffsetKm, coastLookaheadKm } =
+  const { triggerDeg, tackDeg, coastLookaheadKm } =
     data.balance.tacking;
+  const maxOffsetKm = statValue(state, data, captainId, 'nav.tackOffsetKm',
+    data.balance.tacking.maxOffsetKm).value;
   if (Math.abs(angleDifference(windFrom, direct)) >= triggerDeg) {
     ship.tackSide = 0;
     return direct;
@@ -208,7 +213,7 @@ export function advanceShip(state: WorldState, data: GameData, shipId: string = 
       ship.heading + ship.steer * def.turnDegPerTick,
     );
   } else if (ship.route.length) {
-    const desired = desiredHeading(ship, wind, data);
+    const desired = desiredHeading(ship, wind, data, state, captain.id);
     const turn = angleDifference(ship.heading, desired);
     ship.heading = normalizeAngle(
       ship.heading +
@@ -226,7 +231,8 @@ export function advanceShip(state: WorldState, data: GameData, shipId: string = 
   }
   const vmax = statValue(state, data, captain.id, 'ship.vmax', def.vmaxKn).value;
   const hold = statValue(state, data, captain.id, 'ship.hold', def.hold).value;
-  const goal = targetSpeed(ship, def, data.balance, wind, vmax, hold);
+  const beatingBonus = statValue(state, data, captain.id, 'wind.beatingMul', 0).value;
+  const goal = targetSpeed(ship, def, data.balance, wind, vmax, hold, beatingBonus);
   ship.speedKn += (goal - ship.speedKn) * data.balance.inertia;
   if (Math.abs(goal - ship.speedKn) < SPEED_SNAP_KN) ship.speedKn = goal;
   if (ship.anchored || ship.speedKn === 0) return events;

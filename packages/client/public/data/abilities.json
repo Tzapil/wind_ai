@@ -1,0 +1,98 @@
+[
+  {
+    "id": "wind_sense",
+    "skillId": "navigation",
+    "requiredLevel": 5,
+    "cost": 100,
+    "tags": [
+      "navigation"
+    ],
+    "passive": [
+      {
+        "stat": "wind.beatingMul",
+        "op": "add",
+        "value": 0.05
+      }
+    ]
+  },
+  {
+    "id": "frugal_cook",
+    "skillId": "navigation",
+    "requiredLevel": 10,
+    "cost": 200,
+    "tags": [
+      "navigation"
+    ],
+    "passive": [
+      {
+        "stat": "provisions.consumption",
+        "op": "mul",
+        "value": -0.1
+      }
+    ]
+  },
+  {
+    "id": "short_tack",
+    "skillId": "navigation",
+    "requiredLevel": 20,
+    "cost": 400,
+    "tags": [
+      "navigation"
+    ],
+    "passive": [
+      {
+        "stat": "nav.tackOffsetKm",
+        "op": "add",
+        "value": -3
+      }
+    ]
+  },
+  {
+    "id": "shrewd_trader",
+    "skillId": "trading",
+    "requiredLevel": 5,
+    "cost": 100,
+    "tags": [
+      "trade"
+    ],
+    "passive": [
+      {
+        "stat": "trade.sellMul",
+        "op": "mul",
+        "value": 0.03
+      }
+    ]
+  },
+  {
+    "id": "guild_contacts",
+    "skillId": "trading",
+    "requiredLevel": 10,
+    "cost": 200,
+    "tags": [
+      "trade"
+    ],
+    "passive": [
+      {
+        "stat": "trade.duty",
+        "op": "add",
+        "value": -0.02
+      }
+    ]
+  },
+  {
+    "id": "wholesaler",
+    "skillId": "trading",
+    "requiredLevel": 20,
+    "cost": 400,
+    "tags": [
+      "trade"
+    ],
+    "passive": [
+      {
+        "stat": "trade.batchSize",
+        "op": "add",
+        "value": 2
+      }
+    ]
+  }
+]

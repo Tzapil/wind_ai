@@ -62,5 +62,6 @@
   "starvingMoralePerDay": 10,
   "desertionRatePerDay": 0.02,
   "provisionSellFactor": 0.5,
-  "voyageProvisionReserve": 0.3
+  "voyageProvisionReserve": 0.3,
+  "skills": { "masterLimit": 7, "renounceCost": 500 }
 }

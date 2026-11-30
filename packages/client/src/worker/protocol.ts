@@ -8,6 +8,9 @@ export const dataUrlsSchema = z.strictObject({
   ship: z.string().min(1),
   wind: z.string().min(1),
   balance: z.string().min(1),
+  skills: z.string().min(1),
+  abilities: z.string().min(1),
+  xpRules: z.string().min(1),
   navgrid: z.string().min(1),
 });
 

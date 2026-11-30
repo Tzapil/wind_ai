@@ -1,0 +1,196 @@
+[
+  {
+    "id": "navigation",
+    "startsUnlocked": true,
+    "teachers": [
+      "athens",
+      "venice",
+      "istanbul",
+      "alexandria",
+      "beirut"
+    ],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [
+      {
+        "stat": "ship.vmax",
+        "op": "mul",
+        "value": 0.002
+      }
+    ],
+    "abilities": [
+      "wind_sense",
+      "frugal_cook",
+      "short_tack"
+    ]
+  },
+  {
+    "id": "trading",
+    "startsUnlocked": true,
+    "teachers": [
+      "athens",
+      "venice",
+      "istanbul",
+      "alexandria",
+      "beirut"
+    ],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [
+      {
+        "stat": "trade.sellMul",
+        "op": "mul",
+        "value": 0.001
+      }
+    ],
+    "abilities": [
+      "shrewd_trader",
+      "guild_contacts",
+      "wholesaler"
+    ]
+  },
+  {
+    "id": "gunnery",
+    "startsUnlocked": true,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  },
+  {
+    "id": "boarding",
+    "startsUnlocked": true,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  },
+  {
+    "id": "medicine",
+    "startsUnlocked": false,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  },
+  {
+    "id": "exploration",
+    "startsUnlocked": false,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  },
+  {
+    "id": "negotiation",
+    "startsUnlocked": false,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  },
+  {
+    "id": "logging",
+    "startsUnlocked": false,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  },
+  {
+    "id": "mining",
+    "startsUnlocked": false,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  },
+  {
+    "id": "fishing",
+    "startsUnlocked": false,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  },
+  {
+    "id": "farming",
+    "startsUnlocked": false,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  },
+  {
+    "id": "smithing",
+    "startsUnlocked": false,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  },
+  {
+    "id": "shipbuilding",
+    "startsUnlocked": false,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  },
+  {
+    "id": "tailoring",
+    "startsUnlocked": false,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  },
+  {
+    "id": "alchemy",
+    "startsUnlocked": false,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  },
+  {
+    "id": "fencing",
+    "startsUnlocked": false,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  },
+  {
+    "id": "heavy_weapons",
+    "startsUnlocked": false,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  },
+  {
+    "id": "marksmanship",
+    "startsUnlocked": false,
+    "teachers": [],
+    "apprenticeCap": 30,
+    "masterCap": 100,
+    "perLevel": [],
+    "abilities": []
+  }
+]

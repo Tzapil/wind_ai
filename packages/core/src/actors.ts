@@ -29,6 +29,7 @@ export function promotePlayer(
     silver: player.silver,
     shipId: PLAYER_SHIP_ID,
     skills: {},
+    sailedKm: 0,
     abilities: [],
     abilityPoints: 0,
     fame: 0,
