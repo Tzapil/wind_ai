@@ -17,6 +17,13 @@ test('developer panel changes the world and exports its replay journal', async (
   await panel.getByLabel('Навигационная сетка').check();
   await panel.getByLabel('Путь A*').check();
   await expect(panel.getByText('Хэш состояния')).toBeVisible();
+  const speedBonus = panel.getByRole('checkbox', { name: '+20% к скорости' });
+  await speedBonus.check();
+  await expect(speedBonus).toBeChecked();
+  await expect(panel.getByText('debug: speed-20')).toBeVisible();
+  await expect(panel.getByText('8,4')).toBeVisible();
+  await speedBonus.uncheck();
+  await expect(panel.getByText('debug: speed-20')).toHaveCount(0);
   const downloadPromise = page.waitForEvent('download');
   await panel.getByRole('button', { name: 'Скачать пакет воспроизведения' }).click();
   const download = await downloadPromise;
@@ -30,7 +37,7 @@ test('developer panel changes the world and exports its replay journal', async (
     finalHash: string;
   };
   expect(bundle.commandLog.map((entry) => entry.command.type)).toEqual(
-    expect.arrayContaining(['DevTeleport', 'DevAddSilver', 'DevSetWind']),
+    expect.arrayContaining(['DevTeleport', 'DevAddSilver', 'DevSetWind', 'DevSetSpeedBonus']),
   );
   expect(bundle.initialSave).toBeTruthy();
   expect(bundle.save).toBeTruthy();

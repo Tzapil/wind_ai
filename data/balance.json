@@ -8,6 +8,14 @@
   "pinnacePrice": 4000,
   "duty": 0.12,
   "sellFactor": 0.92,
+  "modifierLimits": {
+    "ship.vmax": { "min": 0 },
+    "ship.hold": { "min": 0 },
+    "trade.duty": { "min": 0 },
+    "trade.buyMul": { "min": 0 },
+    "trade.sellMul": { "min": 0 },
+    "provisions.consumption": { "min": 0 }
+  },
   "batchSize": 5,
   "roleMul": {
     "producer": 0.6,

@@ -1,6 +1,7 @@
 import type { Command, GameData, GameEvent, WorldState } from './types.js';
 import { TICKS_PER_DAY } from './time.js';
 import { actorForShip, playerShipId } from './actors.js';
+import { statValue } from './modifiers.js';
 
 type PortCommand = Extract<
   Command,
@@ -47,7 +48,8 @@ export function applyPortCommand(
       return { type: 'CrewDismissed', count: command.count };
     case 'BuyProvisions': {
       const cargo = ship.cargo.reduce((sum, lot) => sum + lot.qty, 0);
-      if (cargo + ship.provisions + command.qty > def.hold)
+      const holdMax = statValue(state, data, captain.id, 'ship.hold', def.hold).value;
+      if (cargo + ship.provisions + command.qty > holdMax)
         return reject(command, 'hold_full');
       const cost = command.qty * port.provisionPrice;
       if (captain.silver < cost)
@@ -77,10 +79,13 @@ export function provisionDays(
   shipId?: string,
 ): number {
   const ship = shipId ? actorForShip(state, shipId).ship : state.player.ship;
+  const captainId = shipId ? actorForShip(state, shipId).captain.id : state.playerCaptainId;
+  const consumption = statValue(state, data, captainId, 'provisions.consumption', 1).value;
   const crewDaysPerUnit =
     data.balance.provisionsPerTickUnit / (TICKS_PER_DAY * 2);
+  if (consumption === 0) return Infinity;
   return Math.floor(
-    (ship.provisions * crewDaysPerUnit) / ship.crew,
+    (ship.provisions * crewDaysPerUnit) / (ship.crew * consumption),
   );
 }
 
@@ -101,8 +106,9 @@ export function advanceProvisions(
 ): GameEvent[] {
   const { captain, ship } = actorForShip(state, shipId);
   if (captain.location.kind !== 'sea') return [];
+  const consumption = statValue(state, data, captain.id, 'provisions.consumption', 1).value;
   ship.provisionAcc +=
-    ship.crew * (ship.sails === 0 || ship.anchored ? 1 : 2) * dt;
+    ship.crew * (ship.sails === 0 || ship.anchored ? 1 : 2) * dt * consumption;
   const events: GameEvent[] = [];
   while (ship.provisionAcc >= data.balance.provisionsPerTickUnit) {
     ship.provisionAcc -= data.balance.provisionsPerTickUnit;
