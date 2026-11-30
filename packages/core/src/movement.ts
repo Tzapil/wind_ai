@@ -7,6 +7,7 @@ import { angleDifference, normalizeAngle } from './util/math.js';
 import { pointOfSailMultiplier, windAt } from './wind.js';
 import { resolveDesertion } from './provisions.js';
 import { recordPriceNote } from './market.js';
+import { actorForShip, playerShipId } from './actors.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
@@ -139,8 +140,8 @@ function consumeWaypoint(ship: ShipState, data: GameData): boolean {
   return false;
 }
 
-function enterPort(state: WorldState, data: GameData): GameEvent[] | null {
-  const ship = state.player.ship;
+function enterPort(state: WorldState, data: GameData, shipId: string): GameEvent[] | null {
+  const { captain, ship } = actorForShip(state, shipId);
   if (!ship.routePortId) return null;
   const port = data.ports.find((item) => item.id === ship.routePortId);
   if (
@@ -148,7 +149,7 @@ function enterPort(state: WorldState, data: GameData): GameEvent[] | null {
     realDistance(ship, port.anchorage) > data.balance.portEnterRadiusKm
   )
     return null;
-  state.player.location = { kind: 'port', portId: port.id };
+  captain.location = { kind: 'port', portId: port.id };
   ship.x = port.anchorage.x;
   ship.y = port.anchorage.y;
   ship.speedKn = 0;
@@ -160,23 +161,23 @@ function enterPort(state: WorldState, data: GameData): GameEvent[] | null {
   ship.routeLegStart = null;
   ship.tackSide = 0;
   ship.aground = false;
-  const desertion = resolveDesertion(state, data);
+  const desertion = resolveDesertion(state, data, shipId);
   ship.morale = data.balance.startMorale;
-  const voyage = state.stats.voyages.at(-1);
+  const voyage = captain.stats.voyages.at(-1);
   if (voyage && voyage.endTick === null) {
     voyage.toPortId = port.id;
     voyage.endTick = state.tick;
   }
-  recordPriceNote(state, data, port.id);
+  recordPriceNote(state, data, port.id, shipId);
   return [...desertion, { type: 'PortEntered', portId: port.id }];
 }
 
 /** Advances heading, inertia, position, grounding, and route progress for one sea tick. */
-export function advanceShip(state: WorldState, data: GameData): GameEvent[] {
-  if (state.player.location.kind !== 'sea') return [];
-  const entered = enterPort(state, data);
+export function advanceShip(state: WorldState, data: GameData, shipId: string = playerShipId(state)): GameEvent[] {
+  const { captain, ship } = actorForShip(state, shipId);
+  if (captain.location.kind !== 'sea') return [];
+  const entered = enterPort(state, data, shipId);
   if (entered) return entered;
-  const ship = state.player.ship;
   const def = data.ships.find((item) => item.id === ship.typeId);
   if (!def) throw new RangeError(`Unknown ship type: ${ship.typeId}`);
   const events: GameEvent[] = [];
@@ -257,7 +258,7 @@ export function advanceShip(state: WorldState, data: GameData): GameEvent[] {
   ship.x = next.x;
   ship.y = next.y;
   ship.aground = false;
-  const enteredAfterMove = enterPort(state, data);
+  const enteredAfterMove = enterPort(state, data, shipId);
   if (enteredAfterMove) return [...events, ...enteredAfterMove];
   if (consumeWaypoint(ship, data)) events.push({ type: 'Arrived' });
   return events;

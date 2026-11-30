@@ -41,7 +41,7 @@ describe('core saves', () => {
     for (let i = 0; i < 400; i += 1) step(world, [], data);
     const before = hashState(world);
     const file = serialize(world);
-    expect(file.schemaVersion).toBe(3);
+    expect(file.schemaVersion).toBe(4);
     expect(file.seed).toBe(world.seed);
     expect(file.savedAt).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(hashState(deserialize(JSON.parse(JSON.stringify(file)), data))).toBe(
@@ -54,7 +54,7 @@ describe('core saves', () => {
   it('migrates the committed version 0 sample through every version', () => {
     const loaded = deserialize(v0Save, data);
     const original = createWorld(data, { seed: 31, playerName: 'Captain' });
-    expect(loaded.schemaVersion).toBe(3);
+    expect(loaded.schemaVersion).toBe(4);
     expect(hashState(loaded)).toBe(hashState(original));
     expect(v0Save.schemaVersion).toBe(0);
     expect(v0Save.state).not.toHaveProperty('goals');

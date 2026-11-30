@@ -91,7 +91,7 @@ describe('simulation scaffold', () => {
     const athens = data.ports.find(
       (port) => port.id === data.balance.startPortId,
     )!;
-    expect(world.schemaVersion).toBe(3);
+    expect(world.schemaVersion).toBe(4);
     expect(world.tick).toBe(200);
     expect(world.player).toMatchObject({
       name: 'Captain',

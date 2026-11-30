@@ -83,7 +83,7 @@ describe('ship movement', () => {
       },
     };
     const upgraded = upgradeWorldState(legacy);
-    expect(upgraded.schemaVersion).toBe(3);
+    expect(upgraded.schemaVersion).toBe(4);
     expect(upgraded.player.ship.routeLegStart).toEqual({
       x: oldShip.x,
       y: oldShip.y,

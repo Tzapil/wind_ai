@@ -17,6 +17,7 @@ import {
   advanceStarvation,
   applyPortCommand,
 } from './provisions.js';
+import { actorForShip, playerShipId, syncPlayerView } from './actors.js';
 
 const id = z.string().min(1);
 const qty = z.number().int().positive();
@@ -75,7 +76,8 @@ function applyCommand(
     }
     return rejection(command, 'invalid_command');
   }
-  const ship = state.player.ship;
+  const shipId = playerShipId(state);
+  const { captain, ship } = actorForShip(state, shipId);
   switch (command.type) {
     case 'SetCourseToPoint':
     case 'SetCourseToPort': {
@@ -85,7 +87,7 @@ function applyCommand(
           : undefined;
       if (command.type === 'SetCourseToPort' && !port)
         return rejection(command, 'unknown_port');
-      if (state.player.location.kind === 'port')
+      if (captain.location.kind === 'port')
         return rejection(command, 'in_port');
       const destination =
         port?.anchorage ??
@@ -106,7 +108,7 @@ function applyCommand(
       };
     }
     case 'ClearCourse':
-      if (state.player.location.kind === 'port')
+      if (captain.location.kind === 'port')
         return rejection(command, 'in_port');
       ship.route = [];
       ship.routePortId = null;
@@ -114,12 +116,12 @@ function applyCommand(
       ship.tackSide = 0;
       return;
     case 'SetSails':
-      if (state.player.location.kind === 'port')
+      if (captain.location.kind === 'port')
         return rejection(command, 'in_port');
       ship.sails = command.level;
       return;
     case 'Steer':
-      if (state.player.location.kind === 'port')
+      if (captain.location.kind === 'port')
         return rejection(command, 'in_port');
       ship.steer = command.dir;
       if (command.dir !== 0) {
@@ -130,17 +132,17 @@ function applyCommand(
       }
       return;
     case 'ToggleAnchor':
-      if (state.player.location.kind === 'port')
+      if (captain.location.kind === 'port')
         return rejection(command, 'in_port');
       ship.anchored = !ship.anchored;
       return;
     case 'LeavePort': {
-      if (state.player.location.kind !== 'port')
+      if (captain.location.kind !== 'port')
         return rejection(command, 'not_in_port');
-      const portId = state.player.location.portId;
+      const portId = captain.location.portId;
       const port = data.ports.find((item) => item.id === portId);
       if (!port) return rejection(command, 'unknown_port');
-      state.player.location = { kind: 'sea' };
+      captain.location = { kind: 'sea' };
       ship.x = port.anchorage.x;
       ship.y = port.anchorage.y;
       ship.heading = port.exitHeading;
@@ -153,7 +155,7 @@ function applyCommand(
       ship.routeLegStart = null;
       ship.tackSide = 0;
       ship.aground = false;
-      state.stats.voyages.push({
+      captain.stats.voyages.push({
         fromPortId: portId,
         toPortId: null,
         startTick: state.tick,
@@ -166,11 +168,11 @@ function applyCommand(
     case 'DismissCrew':
     case 'BuyProvisions':
     case 'SellProvisions':
-      return applyPortCommand(state, command, data);
+      return applyPortCommand(state, command, data, shipId);
     case 'DevTeleport': {
       const port = data.ports.find((item) => item.id === command.portId);
       if (!port) return rejection(command, 'unknown_port');
-      state.player.location = { kind: 'port', portId: port.id };
+      captain.location = { kind: 'port', portId: port.id };
       Object.assign(ship, {
         x: port.anchorage.x,
         y: port.anchorage.y,
@@ -185,14 +187,14 @@ function applyCommand(
         tackSide: 0,
         aground: false,
       });
-      recordPriceNote(state, data, port.id);
+      recordPriceNote(state, data, port.id, shipId);
       return { type: 'PortEntered', portId: port.id };
     }
     case 'BuyGoods':
     case 'SellGoods':
       if (!data.goods.some((good) => good.id === command.goodId))
         return rejection(command, 'unknown_good');
-      return applyTrade(state, command, data);
+      return applyTrade(state, command, data, shipId);
     case 'DevSetWind': {
       const region = state.wind.regions[command.regionId];
       if (!region) return rejection(command, 'invalid_command');
@@ -202,9 +204,9 @@ function applyCommand(
       return { type: 'WindChanged', regionId: command.regionId, fromDeg: command.fromDeg };
     }
     case 'DevAddSilver':
-      if (!Number.isSafeInteger(state.player.silver + command.amount))
+      if (!Number.isSafeInteger(captain.silver + command.amount))
         return rejection(command, 'invalid_qty');
-      state.player.silver += command.amount;
+      captain.silver += command.amount;
       return;
     default:
       break;
@@ -218,6 +220,9 @@ export function step(
   commands: readonly Command[],
   data: GameData,
 ): GameEvent[] {
+  syncPlayerView(state, 'toActors');
+  const shipId = playerShipId(state);
+  const captain = state.captains[state.playerCaptainId]!;
   const events: GameEvent[] = [];
   // 1. Commands, including validation and rejection.
   for (const command of commands) {
@@ -231,28 +236,36 @@ export function step(
     const day = gameTimeOf(state.tick).day;
     events.push({ type: 'DayStarted', day });
     advanceMarkets(state, data);
-    advanceStarvation(state, data);
+    for (const id of Object.keys(state.ships).sort())
+      advanceStarvation(state, data, id);
     changeDailyWind(state, data, day);
   }
   // 3. Wind transitions.
   events.push(...advanceWind(state));
   // 4. Navigation.
-  events.push(...advanceShip(state, data));
+  for (const id of Object.keys(state.ships).sort()) {
+    const shipEvents = advanceShip(state, data, id);
+    if (id === shipId) events.push(...shipEvents);
+  }
   // 5. Provision consumption.
-  events.push(...advanceProvisions(state, data));
+  for (const id of Object.keys(state.ships).sort()) {
+    const provisionEvents = advanceProvisions(state, data, 1, id);
+    if (id === shipId) events.push(...provisionEvents);
+  }
   // 6. Statistics. The event log belongs to ClientStore (T-41).
   // Sales at a destination belong to the completed voyage until the next PortLeft.
   const departures = events.filter((event) => event.type === 'PortLeft').length;
-  let voyageIndex = state.stats.voyages.length - departures - 1;
+  let voyageIndex = captain.stats.voyages.length - departures - 1;
   for (const event of events) {
     if (event.type === 'PortLeft') voyageIndex += 1;
-    if (event.type === 'TradeExecuted') state.stats.tradesCount += 1;
+    if (event.type === 'TradeExecuted') captain.stats.tradesCount += 1;
     if (event.type === 'TradeProfit') {
-      state.stats.totalProfit += event.profit;
-      const voyage = state.stats.voyages[voyageIndex];
+      captain.stats.totalProfit += event.profit;
+      const voyage = captain.stats.voyages[voyageIndex];
       if (voyage?.endTick !== null && voyage?.toPortId === event.portId)
         voyage.profit += event.profit;
     }
   }
+  syncPlayerView(state, 'fromActors');
   return events;
 }

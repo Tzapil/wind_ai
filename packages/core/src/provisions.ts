@@ -1,5 +1,6 @@
 import type { Command, GameData, GameEvent, WorldState } from './types.js';
 import { TICKS_PER_DAY } from './time.js';
+import { actorForShip, playerShipId } from './actors.js';
 
 type PortCommand = Extract<
   Command,
@@ -18,23 +19,24 @@ export function applyPortCommand(
   state: WorldState,
   command: PortCommand,
   data: GameData,
+  shipId: string = playerShipId(state),
 ): GameEvent {
-  const location = state.player.location;
+  const { captain, ship } = actorForShip(state, shipId);
+  const location = captain.location;
   if (location.kind !== 'port') return reject(command, 'not_in_port');
   const port = data.ports.find((item) => item.id === location.portId);
-  const def = data.ships.find((item) => item.id === state.player.ship.typeId);
+  const def = data.ships.find((item) => item.id === ship.typeId);
   if (!port) return reject(command, 'unknown_port');
   if (!def)
-    throw new RangeError(`Unknown ship type: ${state.player.ship.typeId}`);
-  const ship = state.player.ship;
+    throw new RangeError(`Unknown ship type: ${ship.typeId}`);
   switch (command.type) {
     case 'HireCrew': {
       if (ship.crew + command.count > def.crewMax)
         return reject(command, 'crew_limit');
       const cost = command.count * port.crewHirePrice;
-      if (state.player.silver < cost)
+      if (captain.silver < cost)
         return reject(command, 'not_enough_silver');
-      state.player.silver -= cost;
+      captain.silver -= cost;
       ship.crew += command.count;
       return { type: 'CrewHired', count: command.count, cost };
     }
@@ -48,9 +50,9 @@ export function applyPortCommand(
       if (cargo + ship.provisions + command.qty > def.hold)
         return reject(command, 'hold_full');
       const cost = command.qty * port.provisionPrice;
-      if (state.player.silver < cost)
+      if (captain.silver < cost)
         return reject(command, 'not_enough_silver');
-      state.player.silver -= cost;
+      captain.silver -= cost;
       ship.provisions += command.qty;
       ship.provisionsExhausted = false;
       return { type: 'ProvisionsBought', qty: command.qty, cost };
@@ -62,7 +64,7 @@ export function applyPortCommand(
         command.qty *
         Math.floor(port.provisionPrice * data.balance.provisionSellFactor);
       ship.provisions -= command.qty;
-      state.player.silver += revenue;
+      captain.silver += revenue;
       return { type: 'ProvisionsSold', qty: command.qty, revenue };
     }
   }
@@ -72,18 +74,20 @@ export function applyPortCommand(
 export function provisionDays(
   state: WorldState,
   data: Pick<GameData, 'balance'>,
+  shipId?: string,
 ): number {
+  const ship = shipId ? actorForShip(state, shipId).ship : state.player.ship;
   const crewDaysPerUnit =
     data.balance.provisionsPerTickUnit / (TICKS_PER_DAY * 2);
   return Math.floor(
-    (state.player.ship.provisions * crewDaysPerUnit) / state.player.ship.crew,
+    (ship.provisions * crewDaysPerUnit) / ship.crew,
   );
 }
 
 /** Applies the daily morale cost of being hungry at sea. */
-export function advanceStarvation(state: WorldState, data: GameData): void {
-  const ship = state.player.ship;
-  if (state.player.location.kind !== 'sea' || ship.provisions > 0) return;
+export function advanceStarvation(state: WorldState, data: GameData, shipId: string = playerShipId(state)): void {
+  const { captain, ship } = actorForShip(state, shipId);
+  if (captain.location.kind !== 'sea' || ship.provisions > 0) return;
   ship.starvingDays += 1;
   ship.morale = Math.max(0, ship.morale - data.balance.starvingMoralePerDay);
 }
@@ -93,9 +97,10 @@ export function advanceProvisions(
   state: WorldState,
   data: GameData,
   dt = 1,
+  shipId: string = playerShipId(state),
 ): GameEvent[] {
-  if (state.player.location.kind !== 'sea') return [];
-  const ship = state.player.ship;
+  const { captain, ship } = actorForShip(state, shipId);
+  if (captain.location.kind !== 'sea') return [];
   ship.provisionAcc +=
     ship.crew * (ship.sails === 0 || ship.anchored ? 1 : 2) * dt;
   const events: GameEvent[] = [];
@@ -115,8 +120,9 @@ export function advanceProvisions(
 export function resolveDesertion(
   state: WorldState,
   data: GameData,
+  shipId: string = playerShipId(state),
 ): GameEvent[] {
-  const ship = state.player.ship;
+  const { ship } = actorForShip(state, shipId);
   if (ship.starvingDays === 0) return [];
   const departures = Math.min(
     ship.crew - 1,
