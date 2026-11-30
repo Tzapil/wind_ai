@@ -93,6 +93,7 @@ export class SeaScene extends Phaser.Scene {
   private following = true;
   private fallbackShip = { x: 0, y: 0 };
   private shipImage: Phaser.GameObjects.Image | undefined;
+  private shipLabel: Phaser.GameObjects.Text | undefined;
   private anchorImage: Phaser.GameObjects.Image | undefined;
   private wake: Phaser.GameObjects.Graphics | undefined;
   private courseGraphics: Phaser.GameObjects.Graphics | undefined;
@@ -204,6 +205,10 @@ export class SeaScene extends Phaser.Scene {
       .setOrigin(...shipAsset.anchor)
       .setTint(SAIL_TINT)
       .setDepth(6);
+    this.shipLabel = this.add.text(this.fallbackShip.x, this.fallbackShip.y, '', {
+      fontFamily: 'PT Serif', fontSize: '16px', color: '#f8edd5',
+      stroke: '#382e25', strokeThickness: 3,
+    }).setOrigin(0.5, 1).setDepth(8);
     this.anchorImage = this.add
       .image(this.fallbackShip.x, this.fallbackShip.y, anchorAsset.key)
       .setOrigin(...anchorAsset.anchor)
@@ -336,6 +341,7 @@ export class SeaScene extends Phaser.Scene {
       this.renderedShip = undefined;
       this.wakePoints = [];
       this.shipImage?.setVisible(false);
+      this.shipLabel?.setVisible(false);
       this.anchorImage?.setVisible(false);
       return;
     }
@@ -375,6 +381,10 @@ export class SeaScene extends Phaser.Scene {
       .setPosition(pose.x, pose.y)
       .setRotation(Phaser.Math.DegToRad(pose.heading))
       .setFrame(ship.sails);
+    const actor = current.state.captains[current.state.playerCaptainId];
+    const namedShip = actor?.shipId ? current.state.ships[actor.shipId] : undefined;
+    this.shipLabel?.setVisible(true).setText(namedShip?.name ||
+      t(`ui.shipyard.type.${ship.typeId}` as TranslationKey)).setPosition(pose.x, pose.y - 20);
     const scale = (this.pixelRatio / this.cameras.main.zoom) * SHIP_SCALE;
     this.anchorImage
       ?.setVisible(ship.anchored)

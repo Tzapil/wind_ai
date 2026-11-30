@@ -39,6 +39,7 @@ describe('ClientStore', () => {
         goods: '/data/goods.json',
         ports: '/data/ports.json',
         ship: '/data/ship.json',
+        ships: '/data/ships.json',
         wind: '/data/wind.json',
         balance: '/data/balance.json',
         skills: '/data/skills.json',

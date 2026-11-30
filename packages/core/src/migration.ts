@@ -26,16 +26,18 @@ export type PrototypeWorldState = Omit<PreviousWorldState, 'schemaVersion' | 'pl
   player: PlayerState;
 };
 
-export type ActorWorldState = Omit<WorldState, 'schemaVersion' | 'captains'> & {
+export type ActorWorldState = Omit<WorldState, 'schemaVersion' | 'captains' | 'ships'> & {
   schemaVersion: 4;
+  ships: Record<string, Omit<WorldState['ships'][string], 'name' | 'xp'> | WorldState['ships'][string]>;
   captains: Record<string, Omit<WorldState['captains'][string],
     'sailedKm' | 'skills' | 'turnoverRemainder' | 'tradeFameVoyageIndex' | 'tradeFameAwarded' | 'donationWeek' | 'donationPoints'> & {
     skills: Record<string, { level: number; xp: number; master: boolean }>;
   }>;
 };
 
-export type SkillWorldState = Omit<WorldState, 'schemaVersion' | 'captains'> & {
+export type SkillWorldState = Omit<WorldState, 'schemaVersion' | 'captains' | 'ships'> & {
   schemaVersion: 5;
+  ships: Record<string, Omit<WorldState['ships'][string], 'name' | 'xp'> | WorldState['ships'][string]>;
   captains: Record<string, Omit<WorldState['captains'][string],
     'turnoverRemainder' | 'tradeFameVoyageIndex' | 'tradeFameAwarded' | 'donationWeek' | 'donationPoints'>>;
 };
@@ -48,6 +50,11 @@ export function upgradeWorldState(
   if (state.schemaVersion === 5) return {
     ...state,
     schemaVersion: 6,
+    ships: Object.fromEntries(Object.entries(state.ships).map(([id, ship]) => [id, {
+      ...ship,
+      name: 'name' in ship ? ship.name : '',
+      xp: 'xp' in ship ? ship.xp : { maneuverability: 0, armament: 0, construction: 0 },
+    }])),
     captains: Object.fromEntries(Object.entries(state.captains).map(([id, captain]) => [id, {
       ...captain,
       titleLevel: Math.max(1, captain.titleLevel),

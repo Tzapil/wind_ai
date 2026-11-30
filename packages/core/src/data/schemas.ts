@@ -58,6 +58,11 @@ export const ShipDefSchema = z
     hull: positive,
     sailHp: positive,
     gunsPerSide: whole,
+    armor: whole,
+    tier: whole,
+    price: whole,
+    navigation: positive,
+    shipyards: z.array(id),
   })
   .refine((ship) => ship.crewMax >= ship.crewMin, {
     message: 'crewMax must be at least crewMin',
@@ -197,7 +202,8 @@ const xpFormula = z.discriminatedUnion('kind', [
 
 export const XpRuleSchema = z.strictObject({
   event: id,
-  skill: id,
+  skill: id.optional(),
+  shipBranch: z.enum(['maneuverability', 'armament', 'construction']).optional(),
   formula: xpFormula,
   mulIf: z.array(z.strictObject({ cond: z.record(z.string(), z.unknown()), mul: z.number().finite().nonnegative() })).optional(),
 });
@@ -207,6 +213,7 @@ export const SourceGameDataSchema = z
     goods: z.array(GoodDefSchema).min(1),
     ports: z.array(SourcePortDefSchema).min(1),
     ship: ShipDefSchema,
+    ships: z.array(ShipDefSchema).length(4),
     wind: SourceWindDefSchema,
     balance: BalanceSchema,
     skills: z.array(SkillDefSchema).length(18),
@@ -263,6 +270,15 @@ export const SourceGameDataSchema = z
         });
       }
     }
+    const shipIds = new Set<string>();
+    if (data.ships[0]?.id !== data.ship.id)
+      ctx.addIssue({ code: 'custom', path: ['ships', 0], message: 'starting ship mismatch' });
+    for (const [index, ship] of data.ships.entries()) {
+      if (shipIds.has(ship.id)) ctx.addIssue({ code: 'custom', path: ['ships', index, 'id'], message: 'duplicate ship id' });
+      shipIds.add(ship.id);
+      for (const yard of ship.shipyards) if (!portIds.has(yard))
+        ctx.addIssue({ code: 'custom', path: ['ships', index, 'shipyards'], message: 'unknown shipyard port' });
+    }
     if (!portIds.has(data.balance.startPortId)) {
       ctx.addIssue({
         code: 'custom',
@@ -304,7 +320,7 @@ export const SourceGameDataSchema = z
         !data.skills.find((skill) => skill.id === ability.skillId)?.abilities.includes(ability.id))
         ctx.addIssue({ code: 'custom', path: ['abilities', index, 'skillId'], message: 'ability skill mismatch' });
     }
-    for (const [index, rule] of data.xpRules.entries()) if (!skillIds.has(rule.skill))
+    for (const [index, rule] of data.xpRules.entries()) if (rule.skill && !skillIds.has(rule.skill))
       ctx.addIssue({ code: 'custom', path: ['xpRules', index, 'skill'], message: 'unknown skill' });
   });
 

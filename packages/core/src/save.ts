@@ -111,7 +111,7 @@ const captainSchema = z.strictObject({
   modVersion: nonnegative,
 });
 
-const actorShipSchema = shipSchema.extend({
+const actorShipV7Schema = shipSchema.extend({
   id: z.string().min(1),
   ownerId: z.string().min(1),
   refitLevel: nonnegative.max(5),
@@ -127,10 +127,14 @@ const actorShipSchema = shipSchema.extend({
   paint: z.strictObject({ hull: z.string(), sails: z.string() }).nullable(),
   modVersion: nonnegative,
 });
+const actorShipSchema = actorShipV7Schema.extend({
+  name: z.string().max(60),
+  xp: z.strictObject({ maneuverability: nonnegative, armament: nonnegative, construction: nonnegative }),
+});
 
 /** Shape of the current JSON-compatible simulation state. */
 export const WorldStateSchema = z.strictObject({
-  schemaVersion: z.literal(7),
+  schemaVersion: z.literal(8),
   seed: integer,
   tick: nonnegative,
   rng: z.strictObject({ wind: rng, market: rng, misc: rng }),
@@ -167,8 +171,12 @@ export const WorldStateSchema = z.strictObject({
   stats: statsSchema,
 }) satisfies z.ZodType<WorldState>;
 
-const worldV6Schema = WorldStateSchema.extend({ schemaVersion: z.literal(6) });
-const worldV5Schema = WorldStateSchema.extend({
+const worldV7Schema = WorldStateSchema.extend({
+  schemaVersion: z.literal(7),
+  ships: z.record(z.string(), z.union([actorShipV7Schema, actorShipSchema])),
+});
+const worldV6Schema = worldV7Schema.extend({ schemaVersion: z.literal(6) });
+const worldV5Schema = worldV7Schema.extend({
   schemaVersion: z.literal(5),
   captains: z.record(z.string(), captainSchema.omit({
     turnoverRemainder: true, tradeFameVoyageIndex: true, tradeFameAwarded: true,
@@ -381,6 +389,16 @@ const migrations: readonly ((state: unknown, data: GameData) => unknown)[] = [
       ])),
     }]));
     return { ...state, schemaVersion: 7, ports };
+  },
+  (value) => {
+    const state = parse(worldV7Schema, value, 'state v7');
+    return { ...state, schemaVersion: 8, ships: Object.fromEntries(
+      Object.entries(state.ships).map(([id, ship]) => [id, {
+        ...ship,
+        name: '',
+        xp: { maneuverability: 0, armament: 0, construction: 0 },
+      }]),
+    ) };
   },
 ];
 

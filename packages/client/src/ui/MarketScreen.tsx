@@ -13,7 +13,7 @@ import {
 import type { RejectReason, WorldState } from '@poputnogo-vetra/core';
 import goodsJson from '../../../../data/goods.json';
 import portsJson from '../../../../data/ports.json';
-import shipJson from '../../../../data/ship.json';
+import shipsJson from '../../../../data/ships.json';
 import balanceJson from '../../../../data/balance.json';
 import skillsJson from '../../../../data/skills.json';
 import abilitiesJson from '../../../../data/abilities.json';
@@ -30,7 +30,7 @@ const data = {
       market: port.market,
     }),
   ),
-  ships: [ShipDefSchema.parse(shipJson)],
+  ships: ShipDefSchema.array().parse(shipsJson),
   balance: BalanceSchema.parse(balanceJson),
   skills: skillsJson.map((item) => SkillDefSchema.parse(item)),
   abilities: abilitiesJson.map((item) => AbilityDefSchema.parse(item)),

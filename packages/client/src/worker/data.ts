@@ -22,10 +22,11 @@ async function get(url: string, binary = false): Promise<unknown> {
 
 /** Fetches and validates the generated static data once inside the worker. */
 export async function loadGameData(urls: DataUrls): Promise<GameData> {
-  const [goods, ports, ship, wind, balance, skills, abilities, xpRules, navgrid] = await Promise.all([
+  const [goods, ports, ship, ships, wind, balance, skills, abilities, xpRules, navgrid] = await Promise.all([
     get(urls.goods),
     get(urls.ports),
     get(urls.ship),
+    urls.ships ? get(urls.ships) : Promise.resolve(null),
     get(urls.wind),
     get(urls.balance),
     get(urls.skills),
@@ -38,7 +39,7 @@ export async function loadGameData(urls: DataUrls): Promise<GameData> {
   return {
     goods: z.array(GoodDefSchema).parse(goods),
     ports: z.array(PortDefSchema).parse(ports),
-    ships: [ShipDefSchema.parse(ship)],
+    ships: ships ? z.array(ShipDefSchema).parse(ships) : [ShipDefSchema.parse(ship)],
     wind: WindDefSchema.parse(wind),
     balance: BalanceSchema.parse(balance),
     skills: z.array(SkillDefSchema).parse(skills),

@@ -45,7 +45,7 @@ export interface GameData {
 }
 
 export interface WorldState {
-  schemaVersion: 6 | 7;
+  schemaVersion: 6 | 7 | 8;
   seed: number;
   tick: number;
   rng: { wind: RngState; market: RngState; misc: RngState };
@@ -123,6 +123,8 @@ export interface Captain {
 /** Physical vessel, independently owned and addressed by its stable ID. */
 export interface Ship extends ShipState {
   id: ShipId;
+  name: string;
+  xp: { maneuverability: number; armament: number; construction: number };
   ownerId: CaptainId;
   refitLevel: number;
   nav: ShipNav;
@@ -209,6 +211,8 @@ export type Command =
   | { type: 'ChooseNation'; nationId: NationId }
   | { type: 'ClaimTitle' }
   | { type: 'DonateToTreasury'; points: number }
+  | { type: 'BuyShip'; shipTypeId: string; name: string }
+  | { type: 'RenameShip'; name: string }
   | { type: 'DevTeleport'; portId: PortId }
   | { type: 'DevAddSilver'; amount: number }
   | { type: 'DevSetWind'; regionId: string; fromDeg: number }
@@ -243,6 +247,12 @@ export type RejectReason =
   | 'port_closed'
   | 'service_unavailable'
   | 'donation_limit'
+  | 'unknown_ship_type'
+  | 'ship_not_sold_here'
+  | 'navigation_too_low'
+  | 'title_too_low'
+  | 'sell_excess_cargo'
+  | 'crew_too_large'
   | 'dev_disabled'
   | 'invalid_command'
   | 'not_implemented';
@@ -290,12 +300,18 @@ export type GameEvent =
   | { type: 'ProvisionsSold'; qty: number; revenue: number }
   | { type: 'ProvisionsExhausted' }
   | { type: 'DistanceSailed'; km: number; inStorm: boolean }
+  | { type: 'LandingCompleted' }
+  | { type: 'CannonHit' }
+  | { type: 'ShipSunk' }
+  | { type: 'BoardedShip' }
   | { type: 'SkillLeveled'; skillId: SkillId; level: number }
   | { type: 'AbilityBought'; abilityId: AbilityId; cost: number }
   | { type: 'MasteryChanged'; skillId: SkillId; master: boolean }
   | { type: 'NationChosen'; nationId: NationId }
   | { type: 'TitleClaimed'; level: number; fee: number }
   | { type: 'TreasuryDonated'; nationId: NationId; points: number; cost: number }
+  | { type: 'ShipBought'; shipTypeId: string; name: string; price: number; tradeIn: number }
+  | { type: 'ShipRenamed'; name: string }
   | { type: 'FameChanged'; amount: number; total: number }
   | { type: 'FriendshipChanged'; nationId: NationId; amount: number; total: number }
   | { type: 'QuestCompleted'; fame: number; nationId: NationId | null; friendship: number }

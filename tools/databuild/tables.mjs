@@ -33,7 +33,7 @@ export async function loadTables(dataDir, marketTargets) {
     table('goods', ['id', 'category', 'basePrice', 'weight']),
     table('ports', ['id', 'lat', 'lon', 'nation', 'provisionPrice', 'crewHirePrice']),
     table('markets', ['portId', 'goodId', 'role', 'target']),
-    table('ship', ['id', 'vmaxKn', 'hold', 'crewMin', 'crewMax', 'turnDegPerTick', 'hull', 'sailHp', 'gunsPerSide']),
+    table('ship', ['id', 'vmaxKn', 'hold', 'crewMin', 'crewMax', 'turnDegPerTick', 'hull', 'sailHp', 'gunsPerSide', 'armor', 'tier', 'price', 'navigation', 'shipyards']),
     table('skills', ['id', 'startsUnlocked', 'teachers', 'apprenticeCap', 'masterCap', 'perLevel', 'abilities']),
   ]);
   const goods = goodRows.map((row) => ({
@@ -72,10 +72,12 @@ export async function loadTables(dataDir, marketTargets) {
       sells: row.role !== 'consumer',
     };
   }
-  if (shipRows.length !== 1) throw new Error('ship.csv: expected one starting ship');
-  const ship = Object.fromEntries(Object.entries(shipRows[0]).map(([key, value]) => [
-    key, key === 'id' ? value : number(value, 'ship.csv', key),
-  ]));
+  if (shipRows.length !== 4 || shipRows[0]?.id !== 'tartane')
+    throw new Error('ship.csv: expected tartane and three T1 ships');
+  const ships = shipRows.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [
+    key, key === 'id' ? value : key === 'shipyards' ? json(value, 'ship.csv', key) : number(value, 'ship.csv', key),
+  ])));
+  const ship = ships[0];
   const skills = skillRows.map((row) => ({
     id: row.id,
     startsUnlocked: boolean(row.startsUnlocked, 'skills.csv', 'startsUnlocked'),
@@ -85,5 +87,5 @@ export async function loadTables(dataDir, marketTargets) {
     perLevel: json(row.perLevel, 'skills.csv', 'perLevel'),
     abilities: json(row.abilities, 'skills.csv', 'abilities'),
   }));
-  return { goods, ports, ship, skills };
+  return { goods, ports, ship, ships, skills };
 }

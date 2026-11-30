@@ -41,7 +41,7 @@ describe('core saves', () => {
     for (let i = 0; i < 400; i += 1) step(world, [], data);
     const before = hashState(world);
     const file = serialize(world);
-    expect(file.schemaVersion).toBe(7);
+    expect(file.schemaVersion).toBe(8);
     expect(file.seed).toBe(world.seed);
     expect(file.savedAt).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(hashState(deserialize(JSON.parse(JSON.stringify(file)), data))).toBe(
@@ -53,7 +53,7 @@ describe('core saves', () => {
 
   it('migrates the committed version 0 sample through every version', () => {
     const loaded = deserialize(v0Save, data);
-    expect(loaded.schemaVersion).toBe(7);
+    expect(loaded.schemaVersion).toBe(8);
     expect(Object.keys(loaded.ports)).toHaveLength(13);
     expect(Object.keys(loaded.ports.athens!.market)).toHaveLength(24);
     expect(loaded.ports.athens!.market.wine!.stock)
@@ -109,7 +109,7 @@ describe('core saves', () => {
         delete progress.maxLevel;
     }
     const loaded = deserialize(old, data);
-    expect(loaded.schemaVersion).toBe(7);
+    expect(loaded.schemaVersion).toBe(8);
     expect(loaded.captains[loaded.playerCaptainId]!.skills.navigation)
       .toEqual({ level: 1, xp: 0, master: false, maxLevel: 1 });
     expect(old.state.captains.cap_1).not.toHaveProperty('sailedKm');
@@ -129,7 +129,7 @@ describe('core saves', () => {
       delete captain.donationPoints;
     }
     const loaded = deserialize(file, data);
-    expect(loaded.schemaVersion).toBe(7);
+    expect(loaded.schemaVersion).toBe(8);
     expect(loaded.captains[loaded.playerCaptainId]).toMatchObject({
       titleLevel: 1, turnoverRemainder: {}, donationWeek: -1, donationPoints: 0,
     });

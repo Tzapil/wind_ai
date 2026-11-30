@@ -40,6 +40,7 @@ export function GameMenu({
 }) {
   const [view, setView] = useState<View>('home');
   const [name, setName] = useState('');
+  const [shipName, setShipName] = useState(t('ui.shipyard.type.tartane'));
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -69,8 +70,12 @@ export function GameMenu({
       setMessage(t('ui.menu.nameRequired'));
       return;
     }
+    if (!shipName.trim()) {
+      setMessage(t('ui.menu.shipNameRequired'));
+      return;
+    }
     telemetry.startNewGame();
-    store.newGame(Math.floor(Math.random() * 0x100000000), playerName);
+    store.newGame(Math.floor(Math.random() * 0x100000000), playerName, shipName.trim());
     onPlay();
   }
 
@@ -217,6 +222,9 @@ export function GameMenu({
               value={name}
               onInput={(event) => setName(event.currentTarget.value)}
             />
+            <label for="ship-name">{t('ui.menu.shipName')}</label>
+            <input id="ship-name" maxLength={60} value={shipName}
+              onInput={(event) => setShipName(event.currentTarget.value)} />
             <button disabled={busy} type="submit">
               {t('ui.menu.start')}
             </button>

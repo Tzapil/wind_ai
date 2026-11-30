@@ -8,18 +8,15 @@ import { PierScreen } from './PierScreen';
 import { TradeNotes } from './TradeNotes';
 import { SkillMasterScreen } from './SkillMasterScreen';
 import { TownHallScreen } from './TownHallScreen';
+import { ShipyardScreen } from './ShipyardScreen';
 
-const BACKGROUND_KEYS: Record<string, string> = {
-  athens: 'port.athens.bg',
-  istanbul: 'port.istanbul.bg',
-  alexandria: 'port.alexandria.bg',
-  beirut: 'port.beirut.bg',
-  venice: 'port.venice.bg',
-};
+const BACKGROUND_KEYS: Record<string, string> = Object.fromEntries(
+  ports.map((port) => [port.id, `port.${port.id}.bg`]),
+);
 
-const OPEN_BUILDINGS = ['market', 'pier', 'voyage', 'notes', 'master', 'townHall'] as const;
+const OPEN_BUILDINGS = ['market', 'pier', 'voyage', 'notes', 'master', 'townHall', 'shipyard'] as const;
 
-const FUTURE_BUILDINGS = ['shipyard', 'tavern'] as const;
+const FUTURE_BUILDINGS = ['tavern'] as const;
 
 type OpenBuilding = (typeof OPEN_BUILDINGS)[number];
 
@@ -94,6 +91,7 @@ export function PortScreen({
       )}
       {selected === 'master' && <SkillMasterScreen store={store} portId={portId} />}
       {selected === 'townHall' && <TownHallScreen store={store} portId={portId} />}
+      {selected === 'shipyard' && <ShipyardScreen store={store} portId={portId} />}
     </section>
   );
 }

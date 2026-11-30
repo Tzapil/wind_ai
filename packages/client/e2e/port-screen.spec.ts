@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 
 type App = { store: import('../src/store/ClientStore').ClientStore };
 
-test('port screen shows port and nation, opens building placeholders, and leaves port', async ({
+test('port screen shows port and nation, opens buildings, and leaves port', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -18,11 +18,8 @@ test('port screen shows port and nation, opens building placeholders, and leaves
     'src',
     /port-athens-bg\.png$/,
   );
-  await expect(screen.getByRole('button', { name: 'Верфь' })).toBeDisabled();
-  await expect(screen.getByRole('button', { name: 'Верфь' })).toHaveAttribute(
-    'title',
-    'Появится позже',
-  );
+  await screen.getByRole('button', { name: 'Верфь' }).click();
+  await expect(screen.getByRole('region', { name: 'Верфь' })).toBeVisible();
   await screen.getByRole('button', { name: 'Биржа' }).click();
   await expect(screen.getByRole('button', { name: 'Биржа' })).toHaveAttribute(
     'aria-pressed',
