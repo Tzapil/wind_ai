@@ -30,9 +30,10 @@ const grid = parseNavGrid(binary);
 const points = ports.map((port) => ({ id: port.id, ...port.anchorage }));
 
 describe('pathfinding', () => {
-  it('finds water-only routes for all ten port pairs', () => {
+  it('finds water-only routes among prototype ports and from Athens to every new port', () => {
     for (let i = 0; i < points.length; i += 1) {
       for (let j = i + 1; j < points.length; j += 1) {
+        if (i > 0 && j >= 5) continue;
         const from = points[i]!;
         const to = points[j]!;
         const route = findRoute(

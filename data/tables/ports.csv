@@ -1,0 +1,14 @@
+id,lat,lon,nation,provisionPrice,crewHirePrice
+athens,37.94,23.62,neutral,3,12
+istanbul,41,28.98,ottoman,3,15
+alexandria,31.21,29.88,ottoman,2,10
+beirut,33.9,35.51,ottoman,3,12
+venice,45.42,12.43,italian,4,18
+genoa,44.41,8.93,italian,4,18
+marseille,43.3,5.37,french,3,14
+barcelona,41.38,2.18,spanish,3,14
+seville,36.78,-6.35,spanish,3,14
+lisbon,38.72,-9.14,portuguese,3,14
+algiers,36.75,3.05,ottoman,3,12
+tunis,36.8,10.3,spanish,3,12
+birgu,35.89,14.52,neutral,3,12

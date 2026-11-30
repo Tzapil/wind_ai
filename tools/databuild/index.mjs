@@ -8,6 +8,7 @@ import {
   WindDefSchema,
 } from '../../packages/core/src/data/schemas.ts';
 import { AssetManifestSchema } from '../../packages/client/src/assets/manifest.ts';
+import { loadTables } from './tables.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const dataDir = resolve(root, 'data');
@@ -129,15 +130,30 @@ function mergeWind(wind, geo) {
 
 async function build() {
   const names = ['goods', 'ports', 'ship', 'wind', 'balance', 'skills', 'abilities', 'xpRules'];
-  const raw = Object.fromEntries(
+  const jsonRaw = Object.fromEntries(
     await Promise.all(
-      names.map(async (name) => [
+      ['wind', 'balance', 'abilities', 'xpRules'].map(async (name) => [
         name,
         await readJson(resolve(dataDir, `${name === 'xpRules' ? 'xp-rules' : name}.json`)),
       ]),
     ),
   );
+  const raw = { ...jsonRaw, ...await loadTables(dataDir, jsonRaw.balance.marketTargets) };
   const source = check(SourceGameDataSchema, raw, 'data');
+  if (source.goods.length !== 24 || source.ports.length !== 13) {
+    throw new Error(`content: expected 24 goods and 13 ports, got ${source.goods.length} and ${source.ports.length}`);
+  }
+  for (const port of source.ports) {
+    const sellCount = Object.values(port.market).filter((entry) => entry.sells).length;
+    if (sellCount < 3 || sellCount > 6) {
+      throw new Error(`content: ${port.id} sells ${sellCount} goods; expected 3–6`);
+    }
+  }
+  for (const good of source.goods) {
+    if (!source.ports.some((port) => port.market[good.id]?.role === 'producer')) {
+      throw new Error(`content: ${good.id} has no producer`);
+    }
+  }
   await validateAssets(source);
 
   const [goodNames, portNames] = await Promise.all([
@@ -184,7 +200,14 @@ async function build() {
       'Warning: map files missing; run pnpm map:build. Geographic merge skipped.\n',
     );
   }
+  if (process.argv.includes('--check')) {
+    process.stdout.write('Content tables, references, localization and assets valid.\n');
+    return;
+  }
   await mkdir(outputDir, { recursive: true });
+  for (const name of ['goods', 'ports', 'ship', 'skills']) {
+    await writeFile(resolve(dataDir, `${name}.json`), `${JSON.stringify(source[name], null, 2)}\n`);
+  }
   for (const name of names) {
     await writeFile(
       resolve(outputDir, `${name === 'xpRules' ? 'xp-rules' : name}.json`),

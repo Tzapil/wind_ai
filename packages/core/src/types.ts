@@ -45,7 +45,7 @@ export interface GameData {
 }
 
 export interface WorldState {
-  schemaVersion: 6;
+  schemaVersion: 6 | 7;
   seed: number;
   tick: number;
   rng: { wind: RngState; market: RngState; misc: RngState };

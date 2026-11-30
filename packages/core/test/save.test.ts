@@ -41,7 +41,7 @@ describe('core saves', () => {
     for (let i = 0; i < 400; i += 1) step(world, [], data);
     const before = hashState(world);
     const file = serialize(world);
-    expect(file.schemaVersion).toBe(6);
+    expect(file.schemaVersion).toBe(7);
     expect(file.seed).toBe(world.seed);
     expect(file.savedAt).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(hashState(deserialize(JSON.parse(JSON.stringify(file)), data))).toBe(
@@ -53,11 +53,40 @@ describe('core saves', () => {
 
   it('migrates the committed version 0 sample through every version', () => {
     const loaded = deserialize(v0Save, data);
-    const original = createWorld(data, { seed: 31, playerName: 'Captain' });
-    expect(loaded.schemaVersion).toBe(6);
-    expect(hashState(loaded)).toBe(hashState(original));
+    expect(loaded.schemaVersion).toBe(7);
+    expect(Object.keys(loaded.ports)).toHaveLength(13);
+    expect(Object.keys(loaded.ports.athens!.market)).toHaveLength(24);
+    expect(loaded.ports.athens!.market.wine!.stock)
+      .toBe(v0Save.state.ports.athens.market.wine.stock);
+    expect(loaded.ports.birgu!.market.coral!.stock)
+      .toBe(data.ports.find((port) => port.id === 'birgu')!.market.coral!.target);
     expect(v0Save.schemaVersion).toBe(0);
     expect(v0Save.state).not.toHaveProperty('goals');
+  });
+
+  it('adds stage markets to a version 6 save without consuming its random stream', () => {
+    const file = structuredClone(serialize(createWorld(data, { seed: 31, playerName: 'Captain' }))) as
+      { schemaVersion: number; state: { schemaVersion: number; rng: unknown; ports: Record<string, { market: Record<string, unknown> }> } };
+    file.schemaVersion = 6;
+    file.state.schemaVersion = 6;
+    for (const id of Object.keys(file.state.ports)) {
+      if (!['athens', 'istanbul', 'alexandria', 'beirut', 'venice'].includes(id)) {
+        delete file.state.ports[id];
+        continue;
+      }
+      for (const goodId of Object.keys(file.state.ports[id]!.market)) {
+        if (!['grain', 'wine', 'honey', 'cotton', 'cedar', 'soap', 'copper', 'glass', 'carpets', 'pepper'].includes(goodId)) {
+          delete file.state.ports[id]!.market[goodId];
+        }
+      }
+    }
+    const oldRng = structuredClone(file.state.rng);
+    const oldWine = structuredClone(file.state.ports.athens!.market.wine);
+    const loaded = deserialize(file, data);
+    expect(loaded.rng).toEqual(oldRng);
+    expect(loaded.ports.athens!.market.wine).toEqual(oldWine);
+    expect(loaded.ports.birgu!.market.coral!.stock).toBe(loaded.ports.birgu!.market.coral!.target);
+    expect(file.state.ports.birgu).toBeUndefined();
   });
 
   it('migrates version 4 actors into the skill state without mutating the source', () => {
@@ -80,7 +109,7 @@ describe('core saves', () => {
         delete progress.maxLevel;
     }
     const loaded = deserialize(old, data);
-    expect(loaded.schemaVersion).toBe(6);
+    expect(loaded.schemaVersion).toBe(7);
     expect(loaded.captains[loaded.playerCaptainId]!.skills.navigation)
       .toEqual({ level: 1, xp: 0, master: false, maxLevel: 1 });
     expect(old.state.captains.cap_1).not.toHaveProperty('sailedKm');
@@ -100,7 +129,7 @@ describe('core saves', () => {
       delete captain.donationPoints;
     }
     const loaded = deserialize(file, data);
-    expect(loaded.schemaVersion).toBe(6);
+    expect(loaded.schemaVersion).toBe(7);
     expect(loaded.captains[loaded.playerCaptainId]).toMatchObject({
       titleLevel: 1, turnoverRemainder: {}, donationWeek: -1, donationPoints: 0,
     });

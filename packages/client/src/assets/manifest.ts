@@ -55,7 +55,7 @@ export const AssetEntrySchema = z
   });
 
 export const AssetManifestSchema = z.record(
-  z.string().regex(/^[a-z0-9]+(?:\.[a-z0-9]+)+$/),
+  z.string().regex(/^[a-z0-9_]+(?:\.[a-z0-9_]+)+$/),
   AssetEntrySchema,
 );
 export type AssetEntry = z.infer<typeof AssetEntrySchema>;

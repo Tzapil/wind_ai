@@ -38,9 +38,10 @@ test('draws the Mediterranean map and switches coast detail on zoom', async ({
         .map((child) => (child as import('phaser').GameObjects.Text).text),
     };
   });
-  expect(initial.markerCount).toBe(5);
+  expect(initial.markerCount).toBe(13);
   expect(initial.labels).toContain('Афины (Пирей)');
   expect(initial.labels).toContain('Стамбул');
+  expect(initial.labels).toContain('Биргу');
 
   await page.evaluate(() => {
     const scene = (

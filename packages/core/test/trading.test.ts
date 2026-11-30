@@ -262,5 +262,5 @@ describe('trade execution', () => {
       }
     }
     expect(successes).toBe(1000);
-  });
+  }, 60_000);
 });

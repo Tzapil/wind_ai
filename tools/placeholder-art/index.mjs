@@ -4,11 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { Buffer } from 'node:buffer';
 import process from 'node:process';
+import { loadTables } from '../databuild/tables.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const output = resolve(root, 'packages/client/public/assets');
-const goods = JSON.parse(await readFile(resolve(root, 'data/goods.json'), 'utf8'));
-const ports = JSON.parse(await readFile(resolve(root, 'data/ports.json'), 'utf8'));
+const balance = JSON.parse(await readFile(resolve(root, 'data/balance.json'), 'utf8'));
+const { goods, ports } = await loadTables(resolve(root, 'data'), balance.marketTargets);
 const goodNames = JSON.parse(await readFile(resolve(root, 'packages/client/locales/ru/goods.json'), 'utf8'));
 const portNames = JSON.parse(await readFile(resolve(root, 'packages/client/locales/ru/ports.json'), 'utf8'));
 const manifest = {};
@@ -21,7 +22,11 @@ const palette = {
   timber: '#8a5d3e', sea: '#587e8b', olive: '#71806a', rose: '#ae765f',
 };
 const categoryColors = { 1: '#ad754f', 2: '#668878', 3: '#6c7fa1', 4: '#ad765b' };
-const nationColors = { neutral: ['#b7a37f', '#617b83'], ottoman: ['#b08a74', '#557b77'], italian: ['#b9a083', '#668393'] };
+const nationColors = {
+  neutral: ['#b7a37f', '#617b83'], ottoman: ['#b08a74', '#557b77'],
+  italian: ['#b9a083', '#668393'], spanish: ['#c0a078', '#5a8192'],
+  french: ['#b9a986', '#5e8294'], portuguese: ['#c2ab84', '#5a8591'],
+};
 
 function rgb(hex) {
   return [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16));
