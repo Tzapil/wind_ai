@@ -18,6 +18,7 @@ import {
   applyPortCommand,
 } from './provisions.js';
 import { actorForShip, playerShipId, syncPlayerView } from './actors.js';
+import { setDebugModifier } from './modifiers.js';
 
 const id = z.string().min(1);
 const qty = z.number().int().positive();
@@ -56,6 +57,7 @@ export const commandSchema = z.discriminatedUnion('type', [
     regionId: id,
     fromDeg: z.number().finite().min(0).lt(360),
   }),
+  z.strictObject({ type: z.literal('DevSetSpeedBonus'), enabled: z.boolean() }),
 ]);
 
 function rejection(command: Command, reason: RejectReason): GameEvent {
@@ -207,6 +209,12 @@ function applyCommand(
       if (!Number.isSafeInteger(captain.silver + command.amount))
         return rejection(command, 'invalid_qty');
       captain.silver += command.amount;
+      return;
+    case 'DevSetSpeedBonus':
+      setDebugModifier(state, captain.id, command.enabled ? {
+        source: { kind: 'debug', id: 'speed-20' },
+        stat: 'ship.vmax', op: 'mul', value: 0.2,
+      } : null);
       return;
     default:
       break;

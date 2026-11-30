@@ -193,7 +193,8 @@ export type Command =
   | { type: 'SellProvisions'; qty: number }
   | { type: 'DevTeleport'; portId: PortId }
   | { type: 'DevAddSilver'; amount: number }
-  | { type: 'DevSetWind'; regionId: string; fromDeg: number };
+  | { type: 'DevSetWind'; regionId: string; fromDeg: number }
+  | { type: 'DevSetSpeedBonus'; enabled: boolean };
 
 export type RejectReason =
   | 'not_in_port'

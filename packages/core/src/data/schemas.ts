@@ -99,6 +99,10 @@ export const BalanceSchema = z.strictObject({
   pinnacePrice: positive,
   duty: fraction,
   sellFactor: fraction,
+  modifierLimits: z.record(z.string(), z.strictObject({
+    min: z.number().finite().optional(),
+    max: z.number().finite().optional(),
+  })),
   batchSize: positive,
   roleMul: z.strictObject({
     producer: z.number().finite().positive(),

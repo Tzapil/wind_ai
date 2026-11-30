@@ -8,6 +8,7 @@ import {
   overloadMultiplier,
   parseNavGrid,
   provisionDays,
+  statValue,
 } from '@poputnogo-vetra/core';
 import type { GameData } from '@poputnogo-vetra/core';
 import balanceJson from '../../../../data/balance.json';
@@ -112,13 +113,17 @@ export function PierScreen({
   const ship = state.player.ship;
   const port = ports.find((candidate) => candidate.id === portId)!;
   const cargo = ship.cargo.reduce((sum, lot) => sum + lot.qty, 0);
-  const freeHold = shipDef.hold - cargo - ship.provisions;
+  const holdMax = statValue(state, { balance }, state.playerCaptainId,
+    'ship.hold', shipDef.hold).value;
+  const consumption = statValue(state, { balance }, state.playerCaptainId,
+    'provisions.consumption', 1).value;
+  const freeHold = holdMax - cargo - ship.provisions;
   const buyQty = amount(provisionQty);
   const crewQty = amount(crewCount);
-  const maxProvisions = shipDef.hold - cargo;
+  const maxProvisions = holdMax - cargo;
   let targetProvisions = estimate?.reachable ? estimate.provisionsNeeded : 0;
   if (estimate?.reachable) {
-    const currentLoadFactor = overloadMultiplier(ship, shipDef, balance);
+    const currentLoadFactor = overloadMultiplier(ship, shipDef, balance, holdMax);
     for (
       let candidate = ship.provisions;
       candidate <= maxProvisions;
@@ -128,12 +133,13 @@ export function PierScreen({
         { ...ship, provisions: candidate },
         shipDef,
         balance,
+        holdMax,
       );
       const needed = Math.ceil(
         (estimate.days *
           currentLoadFactor *
           ship.crew *
-          (1 + balance.voyageProvisionReserve)) /
+          (1 + balance.voyageProvisionReserve) * consumption) /
           (projectedLoadFactor * 10),
       );
       targetProvisions = needed;
@@ -156,7 +162,7 @@ export function PierScreen({
     Math.ceil((shipDef.crewMax * 2) / 3) - ship.crew,
   );
   const fiveDayTarget = Math.ceil(
-    (5 * 600 * 2 * ship.crew) / balance.provisionsPerTickUnit,
+    (5 * 600 * 2 * ship.crew * consumption) / balance.provisionsPerTickUnit,
   );
   const fiveDayShortfall = Math.max(0, fiveDayTarget - ship.provisions);
   const fiveDayBuyable = Math.min(
@@ -265,7 +271,7 @@ export function PierScreen({
             <p>
               {t('ui.pier.hold', {
                 used: cargo + ship.provisions,
-                maximum: shipDef.hold,
+                maximum: holdMax,
               })}
             </p>
             <label>

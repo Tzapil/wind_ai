@@ -9,6 +9,7 @@ import type {
 import { clamp } from './util/math.js';
 import { chance, uniform } from './util/rng.js';
 import { actorForShip, playerShipId } from './actors.js';
+import { statValue } from './modifiers.js';
 
 type TradeSide = QuoteRequest['side'];
 type MarketData = {
@@ -25,6 +26,8 @@ export function unitPrice(
   goodId: string,
   stock: number,
   side: TradeSide,
+  state?: WorldState,
+  captainId?: string,
 ): number {
   const port = data.ports.find((item) => item.id === portId);
   const good = data.goods.find((item) => item.id === goodId);
@@ -36,11 +39,20 @@ export function unitPrice(
     ...data.balance.deficitClamp,
   );
   const price = good.basePrice * data.balance.roleMul[entry.role] * deficit;
-  const buy = Math.max(2, Math.round(price * (1 + data.balance.duty)));
+  const id = captainId ?? state?.playerCaptainId;
+  const duty = state && id
+    ? statValue(state, data, id, 'trade.duty', data.balance.duty).value
+    : data.balance.duty;
+  const buyMul = state && id
+    ? statValue(state, data, id, 'trade.buyMul', 1).value : 1;
+  const sellMul = state && id
+    ? statValue(state, data, id, 'trade.sellMul', data.balance.sellFactor).value
+    : data.balance.sellFactor;
+  const buy = Math.max(2, Math.round(price * (1 + duty) * buyMul));
   if (side === 'buy') return buy;
   return Math.max(
     1,
-    Math.min(Math.round(price * data.balance.sellFactor), buy - 1),
+    Math.min(Math.round(price * sellMul), buy - 1),
   );
 }
 
@@ -55,6 +67,7 @@ export function recordPriceNote(
   const portState = state.ports[portId];
   if (!port || !portState) throw new RangeError(`Unknown port: ${portId}`);
   const goods: PriceNote['goods'] = {};
+  const captainId = actorForShip(state, shipId).captain.id;
   for (const good of data.goods) {
     const market = portState.market[good.id];
     const entry = port.market[good.id];
@@ -62,9 +75,9 @@ export function recordPriceNote(
       throw new RangeError(`Missing market state: ${portId}/${good.id}`);
     goods[good.id] = {
       buy: entry.sells
-        ? unitPrice(data, portId, good.id, market.stock, 'buy')
+        ? unitPrice(data, portId, good.id, market.stock, 'buy', state, captainId)
         : null,
-      sell: unitPrice(data, portId, good.id, market.stock, 'sell'),
+      sell: unitPrice(data, portId, good.id, market.stock, 'sell', state, captainId),
     };
   }
   actorForShip(state, shipId).captain.notes[portId] = { seenAtTick: state.tick, goods };
@@ -114,7 +127,9 @@ export function quoteTrade(
   if (buying) {
     const shipDef = data.ships.find((item) => item.id === ship.typeId);
     if (!shipDef) throw new RangeError(`Unknown ship type: ${ship.typeId}`);
-    if (hold + request.qty * good.weight > shipDef.hold)
+    const holdMax = statValue(state, data, actor?.captain.id ?? state.playerCaptainId,
+      'ship.hold', shipDef.hold).value;
+    if (hold + request.qty * good.weight > holdMax)
       return rejected('hold_full');
   } else if (
     ship.cargo.reduce(
@@ -131,7 +146,8 @@ export function quoteTrade(
   let total = 0;
   while (remaining > 0) {
     const quantity = Math.min(remaining, data.balance.batchSize);
-    const price = unitPrice(data, port.id, good.id, runningStock, request.side);
+    const price = unitPrice(data, port.id, good.id, runningStock, request.side,
+      state, actor?.captain.id);
     batches.push({ qty: quantity, unitPrice: price });
     total += quantity * price;
     runningStock += buying ? -quantity : quantity;

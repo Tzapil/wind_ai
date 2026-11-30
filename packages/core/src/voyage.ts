@@ -5,6 +5,7 @@ import { realDistance, type MapPoint } from './util/geo.js';
 import { angleDifference, normalizeAngle } from './util/math.js';
 import { pointOfSailMultiplier, windAt } from './wind.js';
 import { actorForShip } from './actors.js';
+import { statValue } from './modifiers.js';
 
 const SEGMENT_KM = 50;
 const KM_PER_KNOT_DAY = 44.448;
@@ -31,15 +32,17 @@ export function estimateVoyage(
   const origin = data.ports.find((port) => port.id === location.portId);
   const destination = data.ports.find((port) => port.id === portId);
   const ship = actor?.ship ?? state.player.ship;
+  const captainId = actor?.captain.id ?? state.playerCaptainId;
   const def = data.ships.find((item) => item.id === ship.typeId);
   if (!origin || !destination || !def) return unavailable;
 
   const route = findRoute(data.nav, origin.anchorage, destination.anchorage);
   if (!route) return unavailable;
   const baseSpeed =
-    def.vmaxKn *
+    statValue(state, data, captainId, 'ship.vmax', def.vmaxKn).value *
     crewMultiplier(ship, def, data.balance) *
-    overloadMultiplier(ship, def, data.balance);
+    overloadMultiplier(ship, def, data.balance,
+      statValue(state, data, captainId, 'ship.hold', def.hold).value);
   let days = 0;
   let previous: MapPoint = origin.anchorage;
   for (const waypoint of route.waypoints) {
@@ -69,7 +72,8 @@ export function estimateVoyage(
     distanceKm: route.distanceKm,
     days,
     provisionsNeeded: Math.ceil(
-      (days * ship.crew * (1 + data.balance.voyageProvisionReserve)) / 10,
+      (days * ship.crew * (1 + data.balance.voyageProvisionReserve) *
+        statValue(state, data, captainId, 'provisions.consumption', 1).value) / 10,
     ),
   };
 }

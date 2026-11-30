@@ -5,6 +5,7 @@ import {
   PortDefSchema,
   ShipDefSchema,
   quoteTrade,
+  statValue,
   unitPrice,
 } from '@poputnogo-vetra/core';
 import type { RejectReason, WorldState } from '@poputnogo-vetra/core';
@@ -81,13 +82,15 @@ export function TradeDialog({
   const used =
     state.player.ship.provisions +
     state.player.ship.cargo.reduce((sum, lot) => sum + lot.qty, 0);
+  const holdMax = statValue(state, data, state.playerCaptainId,
+    'ship.hold', data.ships[0]!.hold).value;
   const physicalMax =
     side === 'buy'
       ? Math.max(
           0,
           Math.min(
             market.stock,
-            Math.floor((data.ships[0]!.hold - used) / good.weight),
+            Math.floor((holdMax - used) / good.weight),
           ),
         )
       : cargoQty;
@@ -116,7 +119,7 @@ export function TradeDialog({
   const holdAfter = quote.ok
     ? quote.holdAfter
     : used + (side === 'buy' ? selectedQty : -selectedQty) * good.weight;
-  const holdPercent = Math.min(100, (holdAfter / data.ships[0]!.hold) * 100);
+  const holdPercent = Math.min(100, (holdAfter / holdMax) * 100);
   const unavailable = max === 0 || !quote.ok;
   const notes = Object.entries(state.player.notes)
     .filter(([id, note]) => id !== portId && note.goods[goodId])
@@ -250,12 +253,12 @@ export function TradeDialog({
         <div class="market-hold">
           <span>
             {t('ui.market.holdAfter')}: {formatNumber(holdAfter)} /{' '}
-            {formatNumber(data.ships[0]!.hold)}
+            {formatNumber(holdMax)}
           </span>
           <div class="market-hold-track">
             <div style={{ width: `${holdPercent}%` }} />
           </div>
-          {holdAfter / data.ships[0]!.hold >
+          {holdAfter / holdMax >
             data.balance.overload.freeUntil && (
             <strong>{t('ui.market.overload')}</strong>
           )}
@@ -347,7 +350,7 @@ export function MarketScreen({
               const entry = port.market[good.id]!;
               const stock = state.ports[portId]!.market[good.id]!;
               const buy = entry.sells
-                ? unitPrice(data, portId, good.id, stock.stock, 'buy')
+                ? unitPrice(data, portId, good.id, stock.stock, 'buy', state)
                 : null;
               const sell = unitPrice(
                 data,
@@ -355,6 +358,7 @@ export function MarketScreen({
                 good.id,
                 stock.stock,
                 'sell',
+                state,
               );
               return (
                 <div class="market-row" key={good.id}>

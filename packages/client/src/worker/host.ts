@@ -3,6 +3,7 @@ import {
   deserialize,
   findRoute,
   hashState,
+  statValue,
   serialize,
   step,
 } from '@poputnogo-vetra/core';
@@ -229,11 +230,16 @@ export class SimulationHost {
   private postDebugInfo(): void {
     if (!this.state || !this.data) return;
     const grid = this.data.nav;
+    const captain = this.state.captains[this.state.playerCaptainId]!;
+    const ship = captain.shipId ? this.state.ships[captain.shipId] : undefined;
+    const def = this.data.ships.find((item) => item.id === ship?.typeId);
     const info: DebugInfo = {
       hash: hashState(this.state),
       stepAvgMs: this.stepCount ? this.stepTotalMs / this.stepCount : 0,
       stepMaxMs: this.stepMaxMs,
       pathMs: this.pathMs,
+      ...(def && { speedStat: { base: def.vmaxKn,
+        ...statValue(this.state, this.data, captain.id, 'ship.vmax', def.vmaxKn) } }),
       ...this.debugView,
       ...(this.debugView.navgrid && !this.gridSent && {
         grid: {

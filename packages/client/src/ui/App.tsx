@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { gameTimeOf } from '@poputnogo-vetra/core';
+import { BalanceSchema, gameTimeOf, provisionDays as calculateProvisionDays, statValue } from '@poputnogo-vetra/core';
 import type { GameEvent } from '@poputnogo-vetra/core';
 import balance from '../../../../data/balance.json';
 import shipDef from '../../../../data/ship.json';
@@ -14,9 +14,9 @@ import { GameMenu } from './GameMenu';
 import { PortScreen } from './PortScreen';
 import { TradeNotes } from './TradeNotes';
 
-const TICKS_PER_DAY = 24 * 25;
 const TOAST_DURATION_MS = 4000;
 const MAX_TOASTS = 5;
+const gameBalance = BalanceSchema.parse(balance);
 type Toast = { id: number; message: string };
 
 function eventMessage(event: GameEvent): string | null {
@@ -176,10 +176,9 @@ export function App({
     state.player.location.kind === 'port' ? state.player.location.portId : null;
   const holdUsed =
     ship.provisions + ship.cargo.reduce((sum, lot) => sum + lot.qty, 0);
-  const provisionDays = Math.floor(
-    (ship.provisions * balance.provisionsPerTickUnit) /
-      (TICKS_PER_DAY * 2 * ship.crew),
-  );
+  const holdMax = statValue(state, { balance: gameBalance }, state.playerCaptainId,
+    'ship.hold', shipDef.hold).value;
+  const provisionDays = calculateProvisionDays(state, { balance: gameBalance });
   const goalReached = state.goals.pinnaceSavingsReached;
   const gameTime = gameTimeOf(state.tick);
 
@@ -339,7 +338,7 @@ export function App({
               <strong>
                 {t('ui.hud.ratio', {
                   current: holdUsed,
-                  maximum: shipDef.hold,
+                  maximum: holdMax,
                 })}
               </strong>
             </div>
@@ -348,13 +347,13 @@ export function App({
               role="progressbar"
               aria-label={t('ui.hud.hold')}
               aria-valuemin={0}
-              aria-valuemax={shipDef.hold}
+              aria-valuemax={holdMax}
               aria-valuenow={holdUsed}
             >
               <div
                 class="hud-meter-fill"
                 style={{
-                  width: `${Math.min(100, (holdUsed / shipDef.hold) * 100)}%`,
+                  width: `${Math.min(100, (holdUsed / holdMax) * 100)}%`,
                 }}
               />
               <div

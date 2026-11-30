@@ -1,6 +1,7 @@
 /** Public entry point for the deterministic simulation core. */
 export * from './data/schemas.js';
 export * from './types.js';
+export * from './modifiers.js';
 export * from './nav/navgrid.js';
 export { findRoute, hasLineOfSight } from './nav/pathfinding.js';
 export { gameTimeOf } from './time.js';

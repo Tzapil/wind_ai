@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { commandSchema } from '@poputnogo-vetra/core';
-import type { GameEvent, SaveFile, WorldState } from '@poputnogo-vetra/core';
+import type { GameEvent, Modifier, SaveFile, WorldState } from '@poputnogo-vetra/core';
 
 export const dataUrlsSchema = z.strictObject({
   goods: z.string().min(1),
@@ -44,6 +44,7 @@ export type DebugInfo = {
   pathMs: number;
   navgrid: boolean;
   paths: boolean;
+  speedStat?: { base: number; value: number; breakdown: Modifier[] };
   grid?: { cellKm: number; width: number; height: number; originX: number; originY: number; bits: Uint8Array };
 };
 export type ReplayPackage = {

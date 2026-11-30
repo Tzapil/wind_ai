@@ -103,6 +103,14 @@ export function DevPanel({
         <label><input type="checkbox" checked={info?.navgrid ?? false} onChange={(event) => store.setDebugView({ navgrid: event.currentTarget.checked })} />{t('ui.dev.navgrid')}</label>
         <label><input type="checkbox" checked={info?.paths ?? false} onChange={(event) => store.setDebugView({ paths: event.currentTarget.checked })} />{t('ui.dev.paths')}</label>
       </div>
+      <div class="dev-panel-row">
+        <label><input type="checkbox" checked={info?.speedStat?.breakdown.some((item) => item.source.id === 'speed-20') ?? false} onChange={(event) => store.dispatch({ type: 'DevSetSpeedBonus', enabled: event.currentTarget.checked })} />{t('ui.dev.speedBonus')}</label>
+      </div>
+      <dl class="dev-panel-stats">
+        <dt>{t('ui.dev.speedBase')}</dt><dd>{formatNumber(info?.speedStat?.base ?? 0)}</dd>
+        {info?.speedStat?.breakdown.map((item, index) => <><dt key={`source-${index}`}>{item.source.kind}: {item.source.id}</dt><dd key={`value-${index}`}>{item.op === 'mul' ? `${formatNumber(item.value * 100)}%` : formatNumber(item.value)}</dd></>)}
+        <dt>{t('ui.dev.speedResult')}</dt><dd>{formatNumber(info?.speedStat?.value ?? 0)}</dd>
+      </dl>
       <dl class="dev-panel-stats">
         <dt>{t('ui.dev.fps')}</dt><dd>{formatNumber(Math.round(fps))}</dd>
         <dt>{t('ui.dev.stepAvg')}</dt><dd>{milliseconds.format(info?.stepAvgMs ?? 0)}</dd>

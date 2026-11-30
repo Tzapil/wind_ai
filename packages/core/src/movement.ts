@@ -8,6 +8,7 @@ import { pointOfSailMultiplier, windAt } from './wind.js';
 import { resolveDesertion } from './provisions.js';
 import { recordPriceNote } from './market.js';
 import { actorForShip, playerShipId } from './actors.js';
+import { statValue } from './modifiers.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
@@ -30,9 +31,10 @@ export function overloadMultiplier(
   ship: ShipState,
   def: ShipDef,
   balance: Balance,
+  hold = def.hold,
 ): number {
   const cargo = ship.cargo.reduce((sum, lot) => sum + lot.qty, 0);
-  const load = (cargo + ship.provisions) / def.hold;
+  const load = (cargo + ship.provisions) / hold;
   const { freeUntil, minFactor } = balance.overload;
   if (load <= freeUntil) return 1;
   return Math.max(
@@ -47,15 +49,17 @@ export function targetSpeed(
   def: ShipDef,
   balance: Balance,
   windFromDeg: number,
+  vmax = def.vmaxKn,
+  hold = def.hold,
 ): number {
   if (ship.anchored || ship.aground) return 0;
   const theta = Math.abs(angleDifference(ship.heading, windFromDeg));
   return (
-    def.vmaxKn *
+    vmax *
     (ship.sails / 2) *
     pointOfSailMultiplier(theta, balance) *
     crewMultiplier(ship, def, balance) *
-    overloadMultiplier(ship, def, balance) *
+    overloadMultiplier(ship, def, balance, hold) *
     (0.4 + (0.6 * ship.sailHp) / def.sailHp) *
     (ship.provisions === 0 && ship.crew > 0 ? balance.starvingSpeedFactor : 1)
   );
@@ -220,7 +224,9 @@ export function advanceShip(state: WorldState, data: GameData, shipId: string = 
     );
     if (isWater(data.nav, probe.x, probe.y)) ship.aground = false;
   }
-  const goal = targetSpeed(ship, def, data.balance, wind);
+  const vmax = statValue(state, data, captain.id, 'ship.vmax', def.vmaxKn).value;
+  const hold = statValue(state, data, captain.id, 'ship.hold', def.hold).value;
+  const goal = targetSpeed(ship, def, data.balance, wind, vmax, hold);
   ship.speedKn += (goal - ship.speedKn) * data.balance.inertia;
   if (Math.abs(goal - ship.speedKn) < SPEED_SNAP_KN) ship.speedKn = goal;
   if (ship.anchored || ship.speedKn === 0) return events;
