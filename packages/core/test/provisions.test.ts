@@ -252,7 +252,7 @@ describe('provisions and crew', () => {
       player: { ...state.player, ship },
     };
     const upgraded = upgradeWorldState(previous);
-    expect(upgraded.schemaVersion).toBe(5);
+    expect(upgraded.schemaVersion).toBe(6);
     expect(upgraded.player.ship.provisionsExhausted).toBe(false);
     expect('provisionsExhausted' in previous.player.ship).toBe(false);
   });

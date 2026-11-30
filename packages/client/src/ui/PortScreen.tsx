@@ -7,6 +7,7 @@ import { MarketScreen } from './MarketScreen';
 import { PierScreen } from './PierScreen';
 import { TradeNotes } from './TradeNotes';
 import { SkillMasterScreen } from './SkillMasterScreen';
+import { TownHallScreen } from './TownHallScreen';
 
 const BACKGROUND_KEYS: Record<string, string> = {
   athens: 'port.athens.bg',
@@ -16,9 +17,9 @@ const BACKGROUND_KEYS: Record<string, string> = {
   venice: 'port.venice.bg',
 };
 
-const OPEN_BUILDINGS = ['market', 'pier', 'voyage', 'notes', 'master'] as const;
+const OPEN_BUILDINGS = ['market', 'pier', 'voyage', 'notes', 'master', 'townHall'] as const;
 
-const FUTURE_BUILDINGS = ['shipyard', 'tavern', 'townHall'] as const;
+const FUTURE_BUILDINGS = ['shipyard', 'tavern'] as const;
 
 type OpenBuilding = (typeof OPEN_BUILDINGS)[number];
 
@@ -92,6 +93,7 @@ export function PortScreen({
         <TradeNotes state={store.snapshot.value.state} />
       )}
       {selected === 'master' && <SkillMasterScreen store={store} portId={portId} />}
+      {selected === 'townHall' && <TownHallScreen store={store} portId={portId} />}
     </section>
   );
 }

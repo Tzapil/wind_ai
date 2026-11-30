@@ -24,8 +24,9 @@ import type { ClientStore } from '../store/ClientStore';
 const data = {
   goods: goodsJson.map((good) => GoodDefSchema.parse(good)),
   ports: portsJson.map((port) =>
-    PortDefSchema.pick({ id: true, market: true }).parse({
+    PortDefSchema.pick({ id: true, nation: true, market: true }).parse({
       id: port.id,
+      nation: port.nation,
       market: port.market,
     }),
   ),

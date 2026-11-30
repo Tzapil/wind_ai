@@ -9,6 +9,7 @@ import { resolveDesertion } from './provisions.js';
 import { recordPriceNote } from './market.js';
 import { actorForShip, playerShipId } from './actors.js';
 import { statValue } from './modifiers.js';
+import { portAccess } from './progression.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
@@ -158,6 +159,12 @@ function enterPort(state: WorldState, data: GameData, shipId: string): GameEvent
     realDistance(ship, port.anchorage) > data.balance.portEnterRadiusKm
   )
     return null;
+  if (portAccess(captain, port.nation, data.balance.progression) === 'closed') {
+    ship.route = [];
+    ship.routePortId = null;
+    ship.routeLegStart = null;
+    return [{ type: 'PortDenied', portId: port.id }];
+  }
   captain.location = { kind: 'port', portId: port.id };
   ship.x = port.anchorage.x;
   ship.y = port.anchorage.y;

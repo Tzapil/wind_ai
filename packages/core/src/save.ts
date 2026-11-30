@@ -96,6 +96,11 @@ const captainSchema = z.strictObject({
   pirateFame: nonnegative,
   titleLevel: nonnegative,
   friendship: z.record(z.string(), integer),
+  turnoverRemainder: z.record(z.string(), nonnegative),
+  tradeFameVoyageIndex: integer.min(-1),
+  tradeFameAwarded: nonnegative,
+  donationWeek: integer.min(-1),
+  donationPoints: nonnegative,
   health: nonnegative,
   energy: nonnegative.max(100),
   equipment: z.record(z.string(), z.string()),
@@ -125,7 +130,7 @@ const actorShipSchema = shipSchema.extend({
 
 /** Shape of the current JSON-compatible simulation state. */
 export const WorldStateSchema = z.strictObject({
-  schemaVersion: z.literal(5),
+  schemaVersion: z.literal(6),
   seed: integer,
   tick: nonnegative,
   rng: z.strictObject({ wind: rng, market: rng, misc: rng }),
@@ -162,15 +167,25 @@ export const WorldStateSchema = z.strictObject({
   stats: statsSchema,
 }) satisfies z.ZodType<WorldState>;
 
-const worldV3Schema = WorldStateSchema.omit({
+const worldV5Schema = WorldStateSchema.extend({
+  schemaVersion: z.literal(5),
+  captains: z.record(z.string(), captainSchema.omit({
+    turnoverRemainder: true, tradeFameVoyageIndex: true, tradeFameAwarded: true,
+    donationWeek: true, donationPoints: true,
+  })),
+});
+const worldV3Schema = worldV5Schema.omit({
   captains: true,
   ships: true,
   playerCaptainId: true,
   nextId: true,
 }).extend({ schemaVersion: z.literal(3) });
-const worldV4Schema = WorldStateSchema.extend({
+const worldV4Schema = worldV5Schema.extend({
   schemaVersion: z.literal(4),
-  captains: z.record(z.string(), captainSchema.omit({ sailedKm: true }).extend({
+  captains: z.record(z.string(), captainSchema.omit({
+    sailedKm: true, turnoverRemainder: true, tradeFameVoyageIndex: true,
+    tradeFameAwarded: true, donationWeek: true, donationPoints: true,
+  }).extend({
     skills: z.record(z.string(), z.strictObject({ level: nonnegative, xp: nonnegative, master: z.boolean() })),
   })),
 });
@@ -340,10 +355,12 @@ const migrations: readonly ((state: unknown) => unknown)[] = [
     return upgradeWorldState(state);
   },
   (value) => {
-    if ((value as { schemaVersion?: number }).schemaVersion === 5) return value;
+    if ((value as { schemaVersion?: number }).schemaVersion === 6) return value;
     const state = parse(worldV4Schema, value, 'state v4');
     return upgradeWorldState(state);
   },
+  (value) => (value as { schemaVersion?: number }).schemaVersion === 6
+    ? value : upgradeWorldState(parse(worldV5Schema, value, 'state v5')),
 ];
 
 /** Creates a detached save; the client replaces savedAt when writing it. */

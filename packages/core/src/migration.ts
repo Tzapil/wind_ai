@@ -28,17 +28,37 @@ export type PrototypeWorldState = Omit<PreviousWorldState, 'schemaVersion' | 'pl
 
 export type ActorWorldState = Omit<WorldState, 'schemaVersion' | 'captains'> & {
   schemaVersion: 4;
-  captains: Record<string, Omit<WorldState['captains'][string], 'sailedKm' | 'skills'> & {
+  captains: Record<string, Omit<WorldState['captains'][string],
+    'sailedKm' | 'skills' | 'turnoverRemainder' | 'tradeFameVoyageIndex' | 'tradeFameAwarded' | 'donationWeek' | 'donationPoints'> & {
     skills: Record<string, { level: number; xp: number; master: boolean }>;
   }>;
 };
 
+export type SkillWorldState = Omit<WorldState, 'schemaVersion' | 'captains'> & {
+  schemaVersion: 5;
+  captains: Record<string, Omit<WorldState['captains'][string],
+    'turnoverRemainder' | 'tradeFameVoyageIndex' | 'tradeFameAwarded' | 'donationWeek' | 'donationPoints'>>;
+};
+
 /** Upgrades prototype worlds without mutating the loaded state. */
 export function upgradeWorldState(
-  state: LegacyWorldState | PreviousWorldState | PrototypeWorldState | ActorWorldState | WorldState,
+  state: LegacyWorldState | PreviousWorldState | PrototypeWorldState | ActorWorldState | SkillWorldState | WorldState,
 ): WorldState {
-  if (state.schemaVersion === 5) return state;
-  if (state.schemaVersion === 4) return {
+  if (state.schemaVersion === 6) return state;
+  if (state.schemaVersion === 5) return {
+    ...state,
+    schemaVersion: 6,
+    captains: Object.fromEntries(Object.entries(state.captains).map(([id, captain]) => [id, {
+      ...captain,
+      titleLevel: Math.max(1, captain.titleLevel),
+      turnoverRemainder: {},
+      tradeFameVoyageIndex: -1,
+      tradeFameAwarded: 0,
+      donationWeek: -1,
+      donationPoints: 0,
+    }])),
+  };
+  if (state.schemaVersion === 4) return upgradeWorldState({
     ...state,
     schemaVersion: 5,
     captains: Object.fromEntries(Object.entries(state.captains).map(([id, captain]) => [id, {
@@ -53,7 +73,7 @@ export function upgradeWorldState(
       },
       sailedKm: 0,
     }])),
-  };
+  });
   let prototype: PrototypeWorldState;
   if (state.schemaVersion === 3) {
     prototype = state;

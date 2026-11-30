@@ -3,6 +3,7 @@ export * from './data/schemas.js';
 export * from './types.js';
 export * from './modifiers.js';
 export { xpToLevel, availableTradeCategory } from './skills.js';
+export { friendshipBand, portAccess, canBuyShipTier, titleNameKey } from './progression.js';
 export * from './nav/navgrid.js';
 export { findRoute, hasLineOfSight } from './nav/pathfinding.js';
 export { gameTimeOf } from './time.js';

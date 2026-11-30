@@ -20,6 +20,7 @@ import {
 import { actorForShip, playerShipId, syncPlayerView } from './actors.js';
 import { setDebugModifier } from './modifiers.js';
 import { applySkillCommand, awardEventXp } from './skills.js';
+import { applyProgressionCommand, awardProgressionEvent, portAccess } from './progression.js';
 import { realDistance } from './util/geo.js';
 import { TICKS_PER_HOUR } from './time.js';
 
@@ -53,6 +54,9 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('BuyAbility'), abilityId: id }),
   z.strictObject({ type: z.literal('BecomeMaster'), skillId: id }),
   z.strictObject({ type: z.literal('RenounceMaster'), skillId: id }),
+  z.strictObject({ type: z.literal('ChooseNation'), nationId: id }),
+  z.strictObject({ type: z.literal('ClaimTitle') }),
+  z.strictObject({ type: z.literal('DonateToTreasury'), points: qty }),
   z.strictObject({ type: z.literal('DevTeleport'), portId: id }),
   z.strictObject({
     type: z.literal('DevAddSilver'),
@@ -95,6 +99,8 @@ function applyCommand(
           : undefined;
       if (command.type === 'SetCourseToPort' && !port)
         return rejection(command, 'unknown_port');
+      if (port && portAccess(captain, port.nation, data.balance.progression) === 'closed')
+        return rejection(command, 'port_closed');
       if (captain.location.kind === 'port')
         return rejection(command, 'in_port');
       const destination =
@@ -181,6 +187,10 @@ function applyCommand(
     case 'BecomeMaster':
     case 'RenounceMaster':
       return applySkillCommand(state, command, data);
+    case 'ChooseNation':
+    case 'ClaimTitle':
+    case 'DonateToTreasury':
+      return applyProgressionCommand(state, command, data);
     case 'DevTeleport': {
       const port = data.ports.find((item) => item.id === command.portId);
       if (!port) return rejection(command, 'unknown_port');
@@ -291,6 +301,7 @@ export function step(
   const departures = events.filter((event) => event.type === 'PortLeft').length;
   let voyageIndex = captain.stats.voyages.length - departures - 1;
   const skillEvents: GameEvent[] = [];
+  const progressionEvents: GameEvent[] = [];
   for (const event of events) {
     skillEvents.push(...awardEventXp(state, data, captain, event));
     if (event.type === 'PortLeft') voyageIndex += 1;
@@ -301,8 +312,11 @@ export function step(
       if (voyage?.endTick !== null && voyage?.toPortId === event.portId)
         voyage.profit += event.profit;
     }
+    progressionEvents.push(...awardProgressionEvent(data, captain, event, voyageIndex));
   }
-  events.push(...skillEvents);
+  events.push(...skillEvents, ...progressionEvents);
+  if (events.some((event) => event.type === 'FriendshipChanged') && captain.location.kind === 'port')
+    recordPriceNote(state, data, captain.location.portId);
   syncPlayerView(state, 'fromActors');
   return events;
 }
