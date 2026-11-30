@@ -8,6 +8,15 @@ import type {
 
 export type GoodId = string;
 export type PortId = string;
+export type CaptainId = string;
+export type ShipId = string;
+export type NationId = string;
+export type SkillId = string;
+export type AbilityId = string;
+export type ItemId = string;
+export type CaptainSlot = string;
+export type ShipSlot = string;
+export type AmmoId = string;
 export type RngState = [number, number, number, number];
 
 export interface NavGrid {
@@ -30,7 +39,7 @@ export interface GameData {
 }
 
 export interface WorldState {
-  schemaVersion: 3;
+  schemaVersion: 4;
   seed: number;
   tick: number;
   rng: { wind: RngState; market: RngState; misc: RngState };
@@ -55,6 +64,10 @@ export interface WorldState {
     }
   >;
   player: PlayerState;
+  captains: Record<CaptainId, Captain>;
+  ships: Record<ShipId, Ship>;
+  playerCaptainId: CaptainId;
+  nextId: number;
   goals: { pinnaceSavingsReached: boolean };
   stats: Stats;
 }
@@ -66,6 +79,54 @@ export interface PlayerState {
   ship: ShipState;
   notes: Record<PortId, PriceNote>;
 }
+
+/** Shared identity and progression for player and non-player captains. */
+export interface Captain {
+  id: CaptainId;
+  kind: 'player' | 'named' | 'generic';
+  nameKey: string | null;
+  name: string;
+  portrait: null | Record<string, string>;
+  nationId: NationId;
+  silver: number;
+  shipId: ShipId | null;
+  skills: Record<SkillId, { level: number; xp: number; master: boolean }>;
+  abilities: AbilityId[];
+  abilityPoints: number;
+  fame: number;
+  infamy: number;
+  pirateFame: number;
+  titleLevel: number;
+  friendship: Record<NationId, number>;
+  health: number;
+  energy: number;
+  equipment: Partial<Record<CaptainSlot, ItemId>>;
+  inventory: ItemId[];
+  location: PlayerState['location'];
+  notes: Record<PortId, PriceNote>;
+  stats: Stats;
+  modVersion: number;
+}
+
+/** Physical vessel, independently owned and addressed by its stable ID. */
+export interface Ship extends ShipState {
+  id: ShipId;
+  ownerId: CaptainId;
+  refitLevel: number;
+  nav: ShipNav;
+  slots: Partial<Record<ShipSlot, ItemId>>;
+  ammo: Record<AmmoId, number>;
+  combatZoneId: string | null;
+  timeScale: number;
+  paint: { hull: string; sails: string } | null;
+  modVersion: number;
+}
+
+export type ShipNav = Pick<
+  ShipState,
+  | 'x' | 'y' | 'heading' | 'speedKn' | 'sails' | 'anchored'
+  | 'steer' | 'route' | 'routePortId' | 'routeLegStart' | 'tackSide' | 'aground'
+>;
 
 export interface ShipState {
   typeId: string;

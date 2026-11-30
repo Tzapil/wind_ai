@@ -4,6 +4,7 @@ import type { GameData, VoyageEstimate, WorldState } from './types.js';
 import { realDistance, type MapPoint } from './util/geo.js';
 import { angleDifference, normalizeAngle } from './util/math.js';
 import { pointOfSailMultiplier, windAt } from './wind.js';
+import { actorForShip } from './actors.js';
 
 const SEGMENT_KM = 50;
 const KM_PER_KNOT_DAY = 44.448;
@@ -15,6 +16,7 @@ export function estimateVoyage(
   state: WorldState,
   data: GameData,
   portId: string,
+  shipId?: string,
 ): VoyageEstimate {
   const unavailable = {
     reachable: false,
@@ -22,17 +24,18 @@ export function estimateVoyage(
     days: 0,
     provisionsNeeded: 0,
   };
-  const location = state.player.location;
+  const actor = shipId ? actorForShip(state, shipId) : null;
+  const location = actor?.captain.location ?? state.player.location;
   if (location.kind !== 'port' || location.portId === portId)
     return unavailable;
   const origin = data.ports.find((port) => port.id === location.portId);
   const destination = data.ports.find((port) => port.id === portId);
-  const def = data.ships.find((ship) => ship.id === state.player.ship.typeId);
+  const ship = actor?.ship ?? state.player.ship;
+  const def = data.ships.find((item) => item.id === ship.typeId);
   if (!origin || !destination || !def) return unavailable;
 
   const route = findRoute(data.nav, origin.anchorage, destination.anchorage);
   if (!route) return unavailable;
-  const ship = state.player.ship;
   const baseSpeed =
     def.vmaxKn *
     crewMultiplier(ship, def, data.balance) *

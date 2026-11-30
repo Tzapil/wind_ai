@@ -8,6 +8,7 @@ import type {
 } from './types.js';
 import { clamp } from './util/math.js';
 import { chance, uniform } from './util/rng.js';
+import { actorForShip, playerShipId } from './actors.js';
 
 type TradeSide = QuoteRequest['side'];
 type MarketData = {
@@ -48,6 +49,7 @@ export function recordPriceNote(
   state: WorldState,
   data: GameData,
   portId: string,
+  shipId: string = playerShipId(state),
 ): void {
   const port = data.ports.find((item) => item.id === portId);
   const portState = state.ports[portId];
@@ -65,7 +67,7 @@ export function recordPriceNote(
       sell: unitPrice(data, portId, good.id, market.stock, 'sell'),
     };
   }
-  state.player.notes[portId] = { seenAtTick: state.tick, goods };
+  actorForShip(state, shipId).captain.notes[portId] = { seenAtTick: state.tick, goods };
 }
 
 /** Quotes a trade without changing the world or its random streams. */
@@ -73,8 +75,12 @@ export function quoteTrade(
   state: WorldState,
   data: MarketData,
   request: QuoteRequest,
+  shipId?: string,
 ): TradeQuote {
-  const ship = state.player.ship;
+  const actor = shipId ? actorForShip(state, shipId) : null;
+  const ship = actor?.ship ?? state.player.ship;
+  const location = actor?.captain.location ?? state.player.location;
+  const silver = actor?.captain.silver ?? state.player.silver;
   const hold =
     ship.provisions + ship.cargo.reduce((sum, lot) => sum + lot.qty, 0);
   const port = data.ports.find((item) => item.id === request.portId);
@@ -92,8 +98,8 @@ export function quoteTrade(
   });
 
   if (
-    state.player.location.kind !== 'port' ||
-    state.player.location.portId !== request.portId
+    location.kind !== 'port' ||
+    location.portId !== request.portId
   )
     return rejected('not_in_port');
   if (!port || !market) return rejected('unknown_port');
@@ -131,7 +137,7 @@ export function quoteTrade(
     runningStock += buying ? -quantity : quantity;
     remaining -= quantity;
   }
-  if (buying && total > state.player.silver)
+  if (buying && total > silver)
     return rejected('not_enough_silver');
 
   const quote: TradeQuote = {

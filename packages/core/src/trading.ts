@@ -1,5 +1,6 @@
 import { quoteTrade, recordPriceNote } from './market.js';
 import type { Command, GameData, GameEvent, WorldState } from './types.js';
+import { actorForShip, playerShipId } from './actors.js';
 
 type TradeCommand = Extract<Command, { type: 'BuyGoods' | 'SellGoods' }>;
 
@@ -8,8 +9,10 @@ export function applyTrade(
   state: WorldState,
   command: TradeCommand,
   data: GameData,
+  shipId: string = playerShipId(state),
 ): GameEvent[] {
-  const location = state.player.location;
+  const { captain, ship } = actorForShip(state, shipId);
+  const location = captain.location;
   const portId = location.kind === 'port' ? location.portId : '';
   const side = command.type === 'BuyGoods' ? 'buy' : 'sell';
   const quote = quoteTrade(state, data, {
@@ -17,7 +20,7 @@ export function applyTrade(
     goodId: command.goodId,
     side,
     qty: command.qty,
-  });
+  }, shipId);
   if (!quote.ok)
     return [
       {
@@ -27,11 +30,10 @@ export function applyTrade(
       },
     ];
 
-  const ship = state.player.ship;
   const market = state.ports[portId]!.market[command.goodId]!;
   const events: GameEvent[] = [];
   if (side === 'buy') {
-    state.player.silver -= quote.total;
+    captain.silver -= quote.total;
     const lot = ship.cargo.find(
       (item) => item.goodId === command.goodId && item.originPortId === portId,
     );
@@ -47,7 +49,7 @@ export function applyTrade(
       });
     }
   } else {
-    state.player.silver += quote.total;
+    captain.silver += quote.total;
     let batchIndex = 0;
     let batchLeft = quote.batches[0]!.qty;
     let quantityLeft = command.qty;
@@ -90,7 +92,7 @@ export function applyTrade(
     }
   }
   market.stock = quote.stockAfter;
-  recordPriceNote(state, data, portId);
+  recordPriceNote(state, data, portId, shipId);
   events.unshift({
     type: 'TradeExecuted',
     portId,
@@ -101,7 +103,7 @@ export function applyTrade(
   });
   if (
     !state.goals.pinnaceSavingsReached &&
-    state.player.silver >= data.balance.goalSilver
+    captain.id === state.playerCaptainId && captain.silver >= data.balance.goalSilver
   ) {
     state.goals.pinnaceSavingsReached = true;
     events.push({ type: 'GoalReached', goalId: 'pinnace_savings' });
