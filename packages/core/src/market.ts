@@ -11,11 +11,12 @@ import { chance, uniform } from './util/rng.js';
 import { actorForShip, playerShipId } from './actors.js';
 import { statValue } from './modifiers.js';
 import { availableTradeCategory } from './skills.js';
+import { portAccess } from './progression.js';
 
 type TradeSide = QuoteRequest['side'];
 type MarketData = {
   goods: GameData['goods'];
-  ports: Pick<GameData['ports'][number], 'id' | 'market'>[];
+  ports: Pick<GameData['ports'][number], 'id' | 'nation' | 'market'>[];
   ships: Pick<GameData['ships'][number], 'id' | 'hold'>[];
   balance: GameData['balance'];
   skills?: NonNullable<GameData['skills']>;
@@ -44,8 +45,8 @@ export function unitPrice(
   const price = good.basePrice * data.balance.roleMul[entry.role] * deficit;
   const id = captainId ?? state?.playerCaptainId;
   const duty = state && id
-    ? statValue(state, data, id, 'trade.duty', data.balance.duty).value
-    : data.balance.duty;
+    ? statValue(state, data, id, 'trade.duty', data.balance.duty, { nation: port.nation }).value
+    : port.nation === 'neutral' ? data.balance.progression.neutralDuty : data.balance.duty;
   const buyMul = state && id
     ? statValue(state, data, id, 'trade.buyMul', 1).value : 1;
   const sellMul = state && id
@@ -119,6 +120,9 @@ export function quoteTrade(
   )
     return rejected('not_in_port');
   if (!port || !market) return rejected('unknown_port');
+  const captain = state.captains[actor?.captain.id ?? state.playerCaptainId];
+  if (captain && portAccess(captain, port.nation, data.balance.progression) === 'closed')
+    return rejected('port_closed');
   if (!good) return rejected('unknown_good');
   if (!Number.isSafeInteger(request.qty) || request.qty <= 0)
     return rejected('invalid_qty');

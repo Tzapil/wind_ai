@@ -113,9 +113,9 @@ describe('market prices and quotes', () => {
       ok: true,
       batches: [
         { qty: 5, unitPrice: 13 },
-        { qty: 2, unitPrice: 14 },
+        { qty: 2, unitPrice: 13 },
       ],
-      total: 93,
+      total: 91,
       stockAfter: 393,
       holdAfter: 17,
     });

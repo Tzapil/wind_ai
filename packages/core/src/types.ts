@@ -45,7 +45,7 @@ export interface GameData {
 }
 
 export interface WorldState {
-  schemaVersion: 5;
+  schemaVersion: 6;
   seed: number;
   tick: number;
   rng: { wind: RngState; market: RngState; misc: RngState };
@@ -105,6 +105,11 @@ export interface Captain {
   pirateFame: number;
   titleLevel: number;
   friendship: Record<NationId, number>;
+  turnoverRemainder: Record<NationId, number>;
+  tradeFameVoyageIndex: number;
+  tradeFameAwarded: number;
+  donationWeek: number;
+  donationPoints: number;
   health: number;
   energy: number;
   equipment: Partial<Record<CaptainSlot, ItemId>>;
@@ -201,6 +206,9 @@ export type Command =
   | { type: 'BuyAbility'; abilityId: AbilityId }
   | { type: 'BecomeMaster'; skillId: SkillId }
   | { type: 'RenounceMaster'; skillId: SkillId }
+  | { type: 'ChooseNation'; nationId: NationId }
+  | { type: 'ClaimTitle' }
+  | { type: 'DonateToTreasury'; points: number }
   | { type: 'DevTeleport'; portId: PortId }
   | { type: 'DevAddSilver'; amount: number }
   | { type: 'DevSetWind'; regionId: string; fromDeg: number }
@@ -227,6 +235,14 @@ export type RejectReason =
   | 'no_teacher'
   | 'master_limit'
   | 'not_master'
+  | 'nation_already_chosen'
+  | 'invalid_nation'
+  | 'wrong_capital'
+  | 'fame_too_low'
+  | 'max_title'
+  | 'port_closed'
+  | 'service_unavailable'
+  | 'donation_limit'
   | 'dev_disabled'
   | 'invalid_command'
   | 'not_implemented';
@@ -245,6 +261,7 @@ export type GameEvent =
   | { type: 'WindChanged'; regionId: string; fromDeg: number }
   | { type: 'PortEntered'; portId: PortId }
   | { type: 'PortLeft'; portId: PortId }
+  | { type: 'PortDenied'; portId: PortId }
   | { type: 'CourseSet'; waypoints: number; distanceKm: number }
   | { type: 'CourseUnreachable' }
   | { type: 'Arrived' }
@@ -276,6 +293,12 @@ export type GameEvent =
   | { type: 'SkillLeveled'; skillId: SkillId; level: number }
   | { type: 'AbilityBought'; abilityId: AbilityId; cost: number }
   | { type: 'MasteryChanged'; skillId: SkillId; master: boolean }
+  | { type: 'NationChosen'; nationId: NationId }
+  | { type: 'TitleClaimed'; level: number; fee: number }
+  | { type: 'TreasuryDonated'; nationId: NationId; points: number; cost: number }
+  | { type: 'FameChanged'; amount: number; total: number }
+  | { type: 'FriendshipChanged'; nationId: NationId; amount: number; total: number }
+  | { type: 'QuestCompleted'; fame: number; nationId: NationId | null; friendship: number }
   | { type: 'GoalReached'; goalId: 'pinnace_savings' }
   | { type: 'CommandRejected'; command: Command['type']; reason: RejectReason };
 

@@ -139,6 +139,28 @@ export const BalanceSchema = z.strictObject({
   provisionSellFactor: fraction,
   voyageProvisionReserve: fraction,
   skills: z.strictObject({ masterLimit: positive, renounceCost: positive }),
+  progression: z.strictObject({
+    famePerVoyageProfit: positive,
+    friendshipPerTurnover: positive,
+    friendshipMin: z.number().int(),
+    friendshipMax: z.number().int(),
+    neutralDuty: fraction,
+    titleFeeFactor: positive,
+    stageMaxTitle: positive,
+    firstShipTierTitle: positive,
+    titleShipyardDiscount: fraction,
+    titles: z.array(whole).length(10),
+    donationCost: positive,
+    donationHighFriendship: z.number().int(),
+    donationHighMultiplier: positive,
+    donationWeeklyLimit: positive,
+    friendshipBands: z.array(z.strictObject({
+      min: z.number().int(), max: z.number().int(), duty: fraction.nullable(),
+      service: z.enum(['closed', 'limited', 'normal', 'nation', 'ally']),
+      shipyardDiscount: fraction,
+    })).length(5),
+    capitals: z.record(id, id),
+  }),
 });
 
 const statEffect = z.strictObject({

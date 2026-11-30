@@ -55,7 +55,7 @@ export function createWorld(
   }
 
   const state: WorldState = {
-    schemaVersion: 5,
+    schemaVersion: 6,
     seed: opts.seed,
     tick: START_TICK,
     rng,

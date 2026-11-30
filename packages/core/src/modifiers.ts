@@ -1,5 +1,6 @@
 import type { CaptainId, GameData, NationId, WorldState } from './types.js';
 import { skillEffects } from './skills.js';
+import { friendshipModifiers } from './progression.js';
 
 export type StatId =
   | 'ship.vmax' | 'ship.turn' | 'ship.hold' | 'ship.hullMax' | 'ship.armor' | 'ship.crewMax'
@@ -7,7 +8,7 @@ export type StatId =
   | 'boarding.power' | 'boarding.losses'
   | 'trade.duty' | 'trade.sellMul' | 'trade.buyMul' | 'crew.hirePrice'
   | 'provisions.consumption' | 'landing.findChance' | 'storm.damage' | 'xp.mul'
-  | 'wind.beatingMul' | 'nav.tackOffsetKm' | 'trade.batchSize';
+  | 'wind.beatingMul' | 'nav.tackOffsetKm' | 'trade.batchSize' | 'shipyard.priceMul';
 
 export interface ModifierContext {
   inCombat?: boolean;
@@ -45,7 +46,7 @@ function debugProvider(state: WorldState, _data: ModifierData, captainId: Captai
 export const modifierProviders: ModifierProvider[] = [debugProvider, (state, data, captainId) => {
   const captain = state.captains[captainId];
   return captain ? skillEffects(data.skills ?? [], data.abilities ?? [], captain) : [];
-}];
+}, friendshipModifiers];
 
 /** Only call from step; debug bonuses are intentionally session-local. */
 export function setDebugModifier(state: WorldState, captainId: CaptainId, modifier: Modifier | null): void {

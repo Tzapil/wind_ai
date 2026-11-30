@@ -2,6 +2,7 @@ import type { Command, GameData, GameEvent, WorldState } from './types.js';
 import { TICKS_PER_DAY } from './time.js';
 import { actorForShip, playerShipId } from './actors.js';
 import { statValue } from './modifiers.js';
+import { portAccess } from './progression.js';
 
 type PortCommand = Extract<
   Command,
@@ -28,6 +29,8 @@ export function applyPortCommand(
   const port = data.ports.find((item) => item.id === location.portId);
   const def = data.ships.find((item) => item.id === ship.typeId);
   if (!port) return reject(command, 'unknown_port');
+  if (portAccess(captain, port.nation, data.balance.progression) === 'closed')
+    return reject(command, 'port_closed');
   if (!def)
     throw new RangeError(`Unknown ship type: ${ship.typeId}`);
   switch (command.type) {

@@ -1,6 +1,7 @@
 import type { AbilityDef, SkillDef, XpRule } from './data/schemas.js';
 import type { Captain, Command, GameData, GameEvent, RejectReason, WorldState } from './types.js';
 import { statValue, type Modifier, type StatId } from './modifiers.js';
+import { portAccess } from './progression.js';
 
 /** Total experience needed to reach a level, starting at level one. */
 export function xpToLevel(level: number): number {
@@ -67,6 +68,10 @@ export function applySkillCommand(state: WorldState, command: SkillCommand, data
   if (!skill || !progress) return reject('skill_locked');
   if (captain.location.kind !== 'port' || !skill.teachers.includes(captain.location.portId))
     return reject('no_teacher');
+  const portId = captain.location.portId;
+  const nation = data.ports.find((port) => port.id === portId)?.nation;
+  if (nation && ['closed', 'limited'].includes(portAccess(captain, nation, data.balance.progression)))
+    return reject('service_unavailable');
   if (command.type === 'BuyAbility') {
     const ability = data.abilities?.find((item) => item.id === command.abilityId);
     if (!ability) return reject('invalid_command');

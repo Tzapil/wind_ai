@@ -50,7 +50,7 @@ describe('trade execution', () => {
       goodId: 'wine',
       qty: 40,
     });
-    // Eight batches: 13, then seven at 14. Cost = 5 × (13 + 7 × 14).
+    // Neutral-port duty is 10%; eight batches total 540 silver.
     expect(buy).toEqual([
       {
         type: 'TradeExecuted',
@@ -58,7 +58,7 @@ describe('trade execution', () => {
         goodId: 'wine',
         side: 'buy',
         qty: 40,
-        total: 555,
+        total: 540,
       },
     ]);
     expect(state.player.ship.cargo).toEqual([
@@ -66,7 +66,7 @@ describe('trade execution', () => {
         goodId: 'wine',
         qty: 40,
         originPortId: 'athens',
-        totalCost: 555,
+        totalCost: 540,
       },
     ]);
     state.player.location = { kind: 'port', portId: 'istanbul' };
@@ -90,12 +90,12 @@ describe('trade execution', () => {
         portId: 'istanbul',
         goodId: 'wine',
         qty: 40,
-        profit: 455,
+        profit: 470,
         originPortId: 'athens',
         tags: ['trade'],
       },
     ]);
-    expect(state.player.silver).toBe(1455);
+    expect(state.player.silver).toBe(1470);
     expect(state.player.ship.cargo).toEqual([]);
   });
 
@@ -109,7 +109,7 @@ describe('trade execution', () => {
         goodId: 'wine',
         qty: 10,
         originPortId: 'athens',
-        totalCost: 135,
+        totalCost: 130,
       },
     ]);
     state.player.location = { kind: 'port', portId: 'venice' };
@@ -127,7 +127,7 @@ describe('trade execution', () => {
       side: 'sell',
       qty: 15,
     });
-    expect(quote.profit).toBe(405 - 185);
+    expect(quote.profit).toBe(405 - 180);
     expect(
       tradeEvents(state, { type: 'SellGoods', goodId: 'wine', qty: 15 }),
     ).toEqual([
@@ -144,7 +144,7 @@ describe('trade execution', () => {
         portId: 'istanbul',
         goodId: 'wine',
         qty: 10,
-        profit: 140,
+        profit: 145,
         originPortId: 'athens',
         tags: ['trade'],
       },
