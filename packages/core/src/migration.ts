@@ -5,9 +5,10 @@ type PreviousShipState = Omit<ShipState, 'provisionsExhausted'>;
 
 export type PreviousWorldState = Omit<
   WorldState,
-  'schemaVersion' | 'player' | 'captains' | 'ships' | 'playerCaptainId' | 'nextId'
+  'schemaVersion' | 'player' | 'captains' | 'ships' | 'playerCaptainId' | 'nextId' | 'agents' | 'rng'
 > & {
   schemaVersion: 2;
+  rng: Omit<WorldState['rng'], 'agents'>;
   player: Omit<PlayerState, 'ship'> & { ship: PreviousShipState };
 };
 
@@ -26,8 +27,9 @@ export type PrototypeWorldState = Omit<PreviousWorldState, 'schemaVersion' | 'pl
   player: PlayerState;
 };
 
-export type ActorWorldState = Omit<WorldState, 'schemaVersion' | 'captains' | 'ships'> & {
+export type ActorWorldState = Omit<WorldState, 'schemaVersion' | 'captains' | 'ships' | 'agents' | 'rng'> & {
   schemaVersion: 4;
+  rng: Omit<WorldState['rng'], 'agents'>;
   ships: Record<string, Omit<WorldState['ships'][string], 'name' | 'xp'> | WorldState['ships'][string]>;
   captains: Record<string, Omit<WorldState['captains'][string],
     'sailedKm' | 'skills' | 'turnoverRemainder' | 'tradeFameVoyageIndex' | 'tradeFameAwarded' | 'donationWeek' | 'donationPoints'> & {
@@ -35,8 +37,9 @@ export type ActorWorldState = Omit<WorldState, 'schemaVersion' | 'captains' | 's
   }>;
 };
 
-export type SkillWorldState = Omit<WorldState, 'schemaVersion' | 'captains' | 'ships'> & {
+export type SkillWorldState = Omit<WorldState, 'schemaVersion' | 'captains' | 'ships' | 'agents' | 'rng'> & {
   schemaVersion: 5;
+  rng: Omit<WorldState['rng'], 'agents'>;
   ships: Record<string, Omit<WorldState['ships'][string], 'name' | 'xp'> | WorldState['ships'][string]>;
   captains: Record<string, Omit<WorldState['captains'][string],
     'turnoverRemainder' | 'tradeFameVoyageIndex' | 'tradeFameAwarded' | 'donationWeek' | 'donationPoints'>>;
@@ -64,7 +67,7 @@ export function upgradeWorldState(
       donationWeek: -1,
       donationPoints: 0,
     }])),
-  };
+  } as WorldState;
   if (state.schemaVersion === 4) return upgradeWorldState({
     ...state,
     schemaVersion: 5,

@@ -1,0 +1,7 @@
+{
+  "traderPerPort": 6,
+  "names": {
+    "given": ["Marco", "Giovanni", "Luca", "Antonio", "Yusuf", "Hasan", "Mehmed", "Nikolaos", "Dimitrios", "Pedro", "Juan", "Miguel"],
+    "family": ["Rossi", "Conti", "Moretti", "Bianchi", "Demir", "Arslan", "Aydin", "Pappas", "Vlachos", "Silva", "Garcia", "Morales"]
+  }
+}
