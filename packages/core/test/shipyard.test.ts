@@ -109,6 +109,7 @@ describe('A-06 shipyard', () => {
     const old = legacy.state as WorldState;
     old.schemaVersion = 7;
     delete (old as Partial<WorldState>).agents;
+    delete (old as Partial<WorldState>).traffic;
     delete (old.rng as { agents?: unknown }).agents;
     for (const ship of Object.values(old.ships)) {
       delete (ship as Partial<typeof ship>).name;
@@ -116,7 +117,7 @@ describe('A-06 shipyard', () => {
     }
     const before = structuredClone(legacy);
     const loaded = deserialize(legacy, data);
-    expect(loaded.schemaVersion).toBe(9);
+    expect(loaded.schemaVersion).toBe(10);
     expect(loaded.ships.ship_1?.name).toBe('');
     expect(loaded.ships.ship_1?.xp).toEqual({ maneuverability: 0, armament: 0, construction: 0 });
     expect(legacy).toEqual(before);

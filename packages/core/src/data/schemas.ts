@@ -17,6 +17,8 @@ export const GoodDefSchema = z.strictObject({
 
 export const PopulationDefSchema = z.strictObject({
   traderPerPort: z.number().int().nonnegative(),
+  minTradeMarginRatio: fraction,
+  tradeQtyPerVoyage: positive,
   names: z.strictObject({
     given: z.array(z.string().min(1)).min(1),
     family: z.array(z.string().min(1)).min(1),

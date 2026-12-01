@@ -1,5 +1,7 @@
 {
   "traderPerPort": 6,
+  "minTradeMarginRatio": 0.15,
+  "tradeQtyPerVoyage": 2,
   "names": {
     "given": [
       "Marco",

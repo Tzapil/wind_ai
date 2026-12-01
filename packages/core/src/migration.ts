@@ -5,7 +5,7 @@ type PreviousShipState = Omit<ShipState, 'provisionsExhausted'>;
 
 export type PreviousWorldState = Omit<
   WorldState,
-  'schemaVersion' | 'player' | 'captains' | 'ships' | 'playerCaptainId' | 'nextId' | 'agents' | 'rng'
+  'schemaVersion' | 'player' | 'captains' | 'ships' | 'playerCaptainId' | 'nextId' | 'agents' | 'traffic' | 'rng'
 > & {
   schemaVersion: 2;
   rng: Omit<WorldState['rng'], 'agents'>;
@@ -27,7 +27,7 @@ export type PrototypeWorldState = Omit<PreviousWorldState, 'schemaVersion' | 'pl
   player: PlayerState;
 };
 
-export type ActorWorldState = Omit<WorldState, 'schemaVersion' | 'captains' | 'ships' | 'agents' | 'rng'> & {
+export type ActorWorldState = Omit<WorldState, 'schemaVersion' | 'captains' | 'ships' | 'agents' | 'traffic' | 'rng'> & {
   schemaVersion: 4;
   rng: Omit<WorldState['rng'], 'agents'>;
   ships: Record<string, Omit<WorldState['ships'][string], 'name' | 'xp'> | WorldState['ships'][string]>;
@@ -37,7 +37,7 @@ export type ActorWorldState = Omit<WorldState, 'schemaVersion' | 'captains' | 's
   }>;
 };
 
-export type SkillWorldState = Omit<WorldState, 'schemaVersion' | 'captains' | 'ships' | 'agents' | 'rng'> & {
+export type SkillWorldState = Omit<WorldState, 'schemaVersion' | 'captains' | 'ships' | 'agents' | 'traffic' | 'rng'> & {
   schemaVersion: 5;
   rng: Omit<WorldState['rng'], 'agents'>;
   ships: Record<string, Omit<WorldState['ships'][string], 'name' | 'xp'> | WorldState['ships'][string]>;

@@ -34,6 +34,7 @@ describe('captains and ships', () => {
     delete legacy.playerCaptainId;
     delete legacy.nextId;
     delete legacy.agents;
+    delete legacy.traffic;
     delete (legacy.rng as { agents?: unknown }).agents;
     const oldSave = { ...save, schemaVersion: 3, state: { ...legacy, schemaVersion: 3 } };
     const loaded = deserialize(oldSave, data);

@@ -61,7 +61,7 @@ export interface Agent {
 }
 
 export interface WorldState {
-  schemaVersion: 6 | 7 | 8 | 9;
+  schemaVersion: 6 | 7 | 8 | 9 | 10;
   seed: number;
   tick: number;
   rng: { wind: RngState; market: RngState; misc: RngState; agents: RngState };
@@ -89,6 +89,7 @@ export interface WorldState {
   captains: Record<CaptainId, Captain>;
   ships: Record<ShipId, Ship>;
   agents: Record<AgentId, Agent>;
+  traffic: Record<string, number>;
   playerCaptainId: CaptainId;
   nextId: number;
   goals: { pinnaceSavingsReached: boolean };
@@ -200,6 +201,7 @@ export interface Stats {
   voyages: {
     fromPortId: PortId;
     toPortId: PortId | null;
+    tradeGoodId?: GoodId | undefined;
     startTick: number;
     endTick: number | null;
     profit: number;

@@ -57,7 +57,7 @@ export function createWorld(
   }
 
   const state: WorldState = {
-    schemaVersion: 9,
+    schemaVersion: 10,
     seed: opts.seed,
     tick: START_TICK,
     rng,
@@ -96,6 +96,7 @@ export function createWorld(
     captains: {},
     ships: {},
     agents: {},
+    traffic: {},
     playerCaptainId: PLAYER_CAPTAIN_ID,
     nextId: 2,
     goals: { pinnaceSavingsReached: false },

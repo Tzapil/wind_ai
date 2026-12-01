@@ -5,6 +5,11 @@ import { step } from '../src/step.js';
 import { deserialize, serialize } from '../src/save.js';
 import { hashState } from '../src/util/hash.js';
 import { TICKS_PER_DAY } from '../src/time.js';
+import { parseNavGrid } from '../src/nav/navgrid.js';
+import { readFileSync } from 'node:fs';
+import { performance } from 'node:perf_hooks';
+import { unitPrice } from '../src/market.js';
+import { advanceFarAgents, decayTraffic } from '../src/agents.js';
 import type { GameData } from '../src/types.js';
 import goods from '../../client/public/data/goods.json';
 import ports from '../../client/public/data/ports.json';
@@ -69,11 +74,141 @@ describe('A-07 trader population foundation', () => {
     old.schemaVersion = 8;
     old.state.schemaVersion = 8;
     delete old.state.agents;
+    delete old.state.traffic;
     delete (old.state.rng as { agents?: unknown }).agents;
     const loaded = deserialize(old, data);
-    expect(loaded.schemaVersion).toBe(9);
+    expect(loaded.schemaVersion).toBe(10);
     expect(loaded.agents).toEqual({});
     expect(loaded.rng.agents).toHaveLength(4);
     expect(old.state.agents).toBeUndefined();
   });
+
+  it('migrates v9 traffic without changing the saved world', () => {
+    const original = serialize(createWorld(data, { seed: 9, playerName: 'Captain' }));
+    const old = structuredClone(original) as typeof original & { state: Record<string, unknown> };
+    old.schemaVersion = 9;
+    old.state.schemaVersion = 9;
+    delete old.state.traffic;
+    const loaded = deserialize(old, data);
+    expect(loaded.schemaVersion).toBe(10);
+    expect(loaded.traffic).toEqual({});
+    expect(old.state.traffic).toBeUndefined();
+  });
+});
+
+describe('A-07 far trader voyages', () => {
+  it('replays real routes identically through a mid-voyage save', () => {
+    const nav = parseNavGrid(new Uint8Array(readFileSync(
+      new URL('../../client/public/data/navgrid.bin', import.meta.url))));
+    const liveData = { ...data, nav };
+    const direct = createWorld(liveData, { seed: 12, playerName: 'Captain' });
+    for (let tick = 0; tick < TICKS_PER_DAY * 3; tick += 1)
+      step(direct, [], liveData);
+    let restored = createWorld(liveData, { seed: 12, playerName: 'Captain' });
+    for (let tick = 0; tick < TICKS_PER_DAY; tick += 1)
+      step(restored, [], liveData);
+    restored = deserialize(serialize(restored), liveData);
+    for (let tick = TICKS_PER_DAY; tick < TICKS_PER_DAY * 3; tick += 1)
+      step(restored, [], liveData);
+    expect(hashState(restored)).toBe(hashState(direct));
+  }, 120_000);
+
+  it('moves each trader once per hour at the expected speed and records 50 km cells', () => {
+    const state = createWorld(data, { seed: 7, playerName: 'Captain' });
+    const agent = Object.values(state.agents)[0]!;
+    const captain = state.captains[agent.captainId]!;
+    const ship = state.ships[agent.shipId]!;
+    const start = { x: ship.x, y: ship.y };
+    const end = { x: start.x + 100, y: start.y };
+    agent.plan = { kind: 'trade', destinationPortId: 'genoa' };
+    agent.far = { path: [start, end], seg: 0, segProgressKm: 0, avgSpeedKn: 0 };
+    captain.location = { kind: 'sea' };
+    ship.anchored = false;
+    state.agents = { [agent.id]: agent };
+    state.tick = Number(agent.id.slice(6)) % 25 + 1;
+    advanceFarAgents(state, data);
+    expect(ship.x).toBe(start.x);
+    let hours = 0;
+    let expected = 0;
+    while (captain.location.kind === 'sea' && hours < 100) {
+      state.tick = (hours + 1) * 25 + Number(agent.id.slice(6)) % 25;
+      advanceFarAgents(state, data);
+      hours += 1;
+      if (hours === 1) expected = 100 / (agent.far.avgSpeedKn * 1.852);
+    }
+    expect(hours).toBeGreaterThanOrEqual(expected * 0.9);
+    expect(hours).toBeLessThanOrEqual(expected * 1.1 + 1);
+    expect(Object.values(state.traffic).reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
+    const before = { ...state.traffic };
+    decayTraffic(state);
+    for (const [cell, count] of Object.entries(before))
+      expect(state.traffic[cell]).toBeCloseTo(count * 0.9);
+  });
+
+  it('sails and trades over thirty days with the real navigation grid', () => {
+    const nav = parseNavGrid(new Uint8Array(readFileSync(
+      new URL('../../client/public/data/navgrid.bin', import.meta.url))));
+    const liveData = { ...data, nav };
+    const state = createWorld(liveData, { seed: 7, playerName: 'Captain' });
+    const start = structuredClone(state.ports);
+    for (let tick = 0; tick < TICKS_PER_DAY * 30; tick += 1)
+      step(state, [], liveData);
+    const trades = Object.values(state.agents).reduce((total, agent) =>
+      total + state.captains[agent.captainId]!.stats.tradesCount, 0);
+    expect(Object.keys(state.agents)).toHaveLength(78);
+    expect(trades).toBeGreaterThan(200);
+    const routes = new Map<string, number>();
+    for (const agent of Object.values(state.agents))
+      for (const voyage of state.captains[agent.captainId]!.stats.voyages) {
+        if (!voyage.toPortId || !voyage.tradeGoodId) continue;
+        const key = `${voyage.fromPortId}:${voyage.toPortId}:${voyage.tradeGoodId}`;
+        routes.set(key, (routes.get(key) ?? 0) + 1);
+      }
+    const popular = [...routes].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const spreads = popular.map(([route, count]) => {
+      const [from, to, goodId] = route.split(':') as [string, string, string];
+      const good = liveData.goods.find((entry) => entry.id === goodId)!;
+      const gap = (portsState: typeof state.ports) =>
+        unitPrice(liveData, to, good.id, portsState[to]!.market[good.id]!.stock, 'sell') -
+        unitPrice(liveData, from, good.id, portsState[from]!.market[good.id]!.stock, 'buy');
+      return { route, count, goodId: good.id, initial: gap(start), final: gap(state.ports), base: good.basePrice };
+    });
+    expect(spreads).toHaveLength(5);
+    for (const spread of spreads)
+      expect(spread.final, spread.route).toBeGreaterThanOrEqual(
+        Math.max(spread.initial * 0.5, spread.base * 0.15));
+  }, 120_000);
+
+  it('keeps the far fleet under half a millisecond per tick at 350 agents', () => {
+    const state = createWorld(data, { seed: 7, playerName: 'Captain' });
+    const template = Object.values(state.agents)[0]!;
+    const captain = state.captains[template.captainId]!;
+    const ship = state.ships[template.shipId]!;
+    state.agents = {};
+    for (let number = 2; number < 352; number += 1) {
+      const id = `agent_${number}`;
+      const captainId = `cap_${number}`;
+      const shipId = `ship_${number}`;
+      state.agents[id] = { ...structuredClone(template), id, captainId, shipId,
+        plan: { kind: 'trade', destinationPortId: 'genoa' },
+        far: { path: [{ x: ship.x, y: ship.y }, { x: ship.x + 100_000, y: ship.y }],
+          seg: 0, segProgressKm: 0, avgSpeedKn: 0 } };
+      state.captains[captainId] = { ...structuredClone(captain), id: captainId,
+        shipId, location: { kind: 'sea' } };
+      state.ships[shipId] = { ...structuredClone(ship), id: shipId,
+        ownerId: captainId, anchored: false };
+    }
+    const ticks = 2_500;
+    for (let tick = 0; tick < 250; tick += 1) {
+      state.tick += 1;
+      advanceFarAgents(state, data);
+    }
+    const started = performance.now();
+    for (let tick = 0; tick < ticks; tick += 1) {
+      state.tick += 1;
+      advanceFarAgents(state, data);
+    }
+    const average = (performance.now() - started) / ticks;
+    expect(average).toBeLessThanOrEqual(0.5);
+  }, 120_000);
 });

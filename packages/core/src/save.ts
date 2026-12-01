@@ -70,6 +70,7 @@ const statsSchema = z.strictObject({
     z.strictObject({
       fromPortId: z.string().min(1),
       toPortId: z.string().min(1).nullable(),
+      tradeGoodId: z.string().min(1).optional(),
       startTick: nonnegative,
       endTick: nonnegative.nullable(),
       profit: integer,
@@ -151,7 +152,7 @@ const agentSchema = z.strictObject({
 
 /** Shape of the current JSON-compatible simulation state. */
 export const WorldStateSchema = z.strictObject({
-  schemaVersion: z.literal(9),
+  schemaVersion: z.literal(10),
   seed: integer,
   tick: nonnegative,
   rng: z.strictObject({ wind: rng, market: rng, misc: rng, agents: rng }),
@@ -183,13 +184,17 @@ export const WorldStateSchema = z.strictObject({
   captains: z.record(z.string(), captainSchema),
   ships: z.record(z.string(), actorShipSchema),
   agents: z.record(z.string(), agentSchema),
+  traffic: z.record(z.string(), finite.nonnegative()),
   playerCaptainId: z.string().min(1),
   nextId: integer.positive(),
   goals: z.strictObject({ pinnaceSavingsReached: z.boolean() }),
   stats: statsSchema,
 }) satisfies z.ZodType<WorldState>;
 
-const worldV8Schema = WorldStateSchema.omit({ rng: true, agents: true }).extend({
+const worldV9Schema = WorldStateSchema.omit({ traffic: true }).extend({
+  schemaVersion: z.literal(9),
+});
+const worldV8Schema = worldV9Schema.omit({ rng: true, agents: true }).extend({
   schemaVersion: z.literal(8),
   rng: z.strictObject({ wind: rng, market: rng, misc: rng }),
 });
@@ -432,6 +437,10 @@ const migrations: readonly ((state: unknown, data: GameData) => unknown)[] = [
   (value) => {
     const state = parse(worldV8Schema, value, 'state v8');
     return { ...state, schemaVersion: 9, rng: { ...state.rng, agents: seedStream(state.seed, 'agents') }, agents: {} };
+  },
+  (value) => {
+    const state = parse(worldV9Schema, value, 'state v9');
+    return { ...state, schemaVersion: 10, traffic: {} };
   },
 ];
 
