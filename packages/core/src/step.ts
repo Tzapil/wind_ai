@@ -24,6 +24,7 @@ import { applyProgressionCommand, awardProgressionEvent, portAccess } from './pr
 import { realDistance } from './util/geo.js';
 import { TICKS_PER_HOUR } from './time.js';
 import { applyShipCommand, awardShipXp } from './shipyard.js';
+import { advanceFarAgents, decayTraffic, reconcileTraderPopulation } from './agents.js';
 
 const id = z.string().min(1);
 const qty = z.number().int().positive();
@@ -273,11 +274,17 @@ export function step(
     for (const id of Object.keys(state.ships).sort())
       advanceStarvation(state, data, id);
     changeDailyWind(state, data, day);
+    if (state.schemaVersion >= 9) reconcileTraderPopulation(state, data);
+    if (state.schemaVersion >= 10) decayTraffic(state);
   }
   // 3. Wind transitions.
   events.push(...advanceWind(state));
   // 4. Navigation.
+  const farShipIds = new Set(state.schemaVersion >= 9
+    ? Object.values(state.agents).filter((agent) => agent.lod === 'far').map((agent) => agent.shipId)
+    : []);
   for (const id of Object.keys(state.ships).sort()) {
+    if (farShipIds.has(id)) continue;
     const vessel = state.ships[id]!;
     const before = { x: vessel.x, y: vessel.y, speedKn: vessel.speedKn };
     const shipEvents = advanceShip(state, data, id);
@@ -286,6 +293,7 @@ export function step(
     if (distanceKm > 0) state.captains[vessel.ownerId]!.sailedKm += distanceKm;
     if (id === shipId) events.push(...shipEvents);
   }
+  if (state.schemaVersion >= 9) advanceFarAgents(state, data);
   if (state.tick % TICKS_PER_HOUR === 0) {
     for (const id of Object.keys(state.captains).sort()) {
       const sailor = state.captains[id]!;
@@ -299,6 +307,7 @@ export function step(
   }
   // 5. Provision consumption.
   for (const id of Object.keys(state.ships).sort()) {
+    if (farShipIds.has(id)) continue;
     const provisionEvents = advanceProvisions(state, data, 1, id);
     if (id === shipId) events.push(...provisionEvents);
   }

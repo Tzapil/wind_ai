@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { GameData, SaveFile, WorldState } from './types.js';
 import { navFromShip, syncPlayerView } from './actors.js';
 import { upgradeWorldState } from './migration.js';
+import { seedStream } from './util/rng.js';
 
 const integer = z.number().int().safe();
 const nonnegative = integer.nonnegative();
@@ -69,6 +70,7 @@ const statsSchema = z.strictObject({
     z.strictObject({
       fromPortId: z.string().min(1),
       toPortId: z.string().min(1).nullable(),
+      tradeGoodId: z.string().min(1).optional(),
       startTick: nonnegative,
       endTick: nonnegative.nullable(),
       profit: integer,
@@ -131,13 +133,29 @@ const actorShipSchema = actorShipV7Schema.extend({
   name: z.string().max(60),
   xp: z.strictObject({ maneuverability: nonnegative, armament: nonnegative, construction: nonnegative }),
 });
+const agentSchema = z.strictObject({
+  id: z.string().min(1),
+  role: z.literal('trader'),
+  captainId: z.string().min(1),
+  shipId: z.string().min(1),
+  homePortId: z.string().min(1),
+  lod: z.enum(['far', 'near']),
+  far: z.strictObject({ path: z.array(point), seg: nonnegative,
+    segProgressKm: finite.nonnegative(), avgSpeedKn: finite.nonnegative() }).nullable(),
+  plan: z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('idle') }),
+    z.strictObject({ kind: z.literal('trade'), destinationPortId: z.string().min(1) }),
+  ]),
+  behavior: z.literal('sail'),
+  spawnedAtTick: nonnegative,
+});
 
 /** Shape of the current JSON-compatible simulation state. */
 export const WorldStateSchema = z.strictObject({
-  schemaVersion: z.literal(8),
+  schemaVersion: z.literal(10),
   seed: integer,
   tick: nonnegative,
-  rng: z.strictObject({ wind: rng, market: rng, misc: rng }),
+  rng: z.strictObject({ wind: rng, market: rng, misc: rng, agents: rng }),
   wind: z.strictObject({
     regions: z.record(
       z.string(),
@@ -165,13 +183,22 @@ export const WorldStateSchema = z.strictObject({
   player: playerSchema,
   captains: z.record(z.string(), captainSchema),
   ships: z.record(z.string(), actorShipSchema),
+  agents: z.record(z.string(), agentSchema),
+  traffic: z.record(z.string(), finite.nonnegative()),
   playerCaptainId: z.string().min(1),
   nextId: integer.positive(),
   goals: z.strictObject({ pinnaceSavingsReached: z.boolean() }),
   stats: statsSchema,
 }) satisfies z.ZodType<WorldState>;
 
-const worldV7Schema = WorldStateSchema.extend({
+const worldV9Schema = WorldStateSchema.omit({ traffic: true }).extend({
+  schemaVersion: z.literal(9),
+});
+const worldV8Schema = worldV9Schema.omit({ rng: true, agents: true }).extend({
+  schemaVersion: z.literal(8),
+  rng: z.strictObject({ wind: rng, market: rng, misc: rng }),
+});
+const worldV7Schema = worldV8Schema.extend({
   schemaVersion: z.literal(7),
   ships: z.record(z.string(), z.union([actorShipV7Schema, actorShipSchema])),
 });
@@ -275,6 +302,13 @@ function validateReferences(state: WorldState, data: GameData): void {
     for (const lot of ship.cargo)
       if (!goods.has(lot.goodId) || !ports.has(lot.originPortId))
         throw new SaveError('Invalid save: unknown cargo reference');
+  }
+  for (const [id, agent] of Object.entries(state.agents)) {
+    if (agent.id !== id || !ports.has(agent.homePortId) ||
+      (agent.plan.kind === 'trade' && !ports.has(agent.plan.destinationPortId)) ||
+      state.captains[agent.captainId]?.shipId !== agent.shipId ||
+      state.ships[agent.shipId]?.ownerId !== agent.captainId)
+      throw new SaveError('Invalid save: agent reference');
   }
   if (!data.ships.some((ship) => ship.id === state.player.ship.typeId))
     throw new SaveError('Invalid save: unknown ship');
@@ -399,6 +433,14 @@ const migrations: readonly ((state: unknown, data: GameData) => unknown)[] = [
         xp: { maneuverability: 0, armament: 0, construction: 0 },
       }]),
     ) };
+  },
+  (value) => {
+    const state = parse(worldV8Schema, value, 'state v8');
+    return { ...state, schemaVersion: 9, rng: { ...state.rng, agents: seedStream(state.seed, 'agents') }, agents: {} };
+  },
+  (value) => {
+    const state = parse(worldV9Schema, value, 'state v9');
+    return { ...state, schemaVersion: 10, traffic: {} };
   },
 ];
 

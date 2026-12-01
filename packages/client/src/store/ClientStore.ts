@@ -20,6 +20,7 @@ const dataUrls: DataUrls = {
   skills: '/data/skills.json',
   abilities: '/data/abilities.json',
   xpRules: '/data/xp-rules.json',
+  population: '/data/population.json',
   navgrid: '/data/navgrid.bin',
 };
 

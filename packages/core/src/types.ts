@@ -7,6 +7,7 @@ import type {
   SkillDef,
   AbilityDef,
   XpRule,
+  PopulationDef,
 } from './data/schemas.js';
 
 export type GoodId = string;
@@ -21,6 +22,7 @@ export type CaptainSlot = string;
 export type ShipSlot = string;
 export type AmmoId = string;
 export type RngState = [number, number, number, number];
+export type AgentId = string;
 
 export interface NavGrid {
   cellKm: number;
@@ -42,13 +44,27 @@ export interface GameData {
   skills?: SkillDef[];
   abilities?: AbilityDef[];
   xpRules?: XpRule[];
+  population?: PopulationDef;
+}
+
+export interface Agent {
+  id: AgentId;
+  role: 'trader';
+  captainId: CaptainId;
+  shipId: ShipId;
+  homePortId: PortId;
+  lod: 'far' | 'near';
+  far: { path: { x: number; y: number }[]; seg: number; segProgressKm: number; avgSpeedKn: number } | null;
+  plan: { kind: 'idle' } | { kind: 'trade'; destinationPortId: PortId };
+  behavior: 'sail';
+  spawnedAtTick: number;
 }
 
 export interface WorldState {
-  schemaVersion: 6 | 7 | 8;
+  schemaVersion: 6 | 7 | 8 | 9 | 10;
   seed: number;
   tick: number;
-  rng: { wind: RngState; market: RngState; misc: RngState };
+  rng: { wind: RngState; market: RngState; misc: RngState; agents: RngState };
   wind: {
     regions: Record<
       string,
@@ -72,6 +88,8 @@ export interface WorldState {
   player: PlayerState;
   captains: Record<CaptainId, Captain>;
   ships: Record<ShipId, Ship>;
+  agents: Record<AgentId, Agent>;
+  traffic: Record<string, number>;
   playerCaptainId: CaptainId;
   nextId: number;
   goals: { pinnaceSavingsReached: boolean };
@@ -183,6 +201,7 @@ export interface Stats {
   voyages: {
     fromPortId: PortId;
     toPortId: PortId | null;
+    tradeGoodId?: GoodId | undefined;
     startTick: number;
     endTick: number | null;
     profit: number;

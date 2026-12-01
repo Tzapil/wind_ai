@@ -4,6 +4,7 @@ import { START_TICK } from './time.js';
 import { recordPriceNote } from './market.js';
 import { PLAYER_CAPTAIN_ID, PLAYER_SHIP_ID, promotePlayer, syncPlayerView } from './actors.js';
 import { initialSkills } from './skills.js';
+import { reconcileTraderPopulation } from './agents.js';
 
 /** Creates the initial, serializable world from static data and a seed. */
 export function createWorld(
@@ -25,6 +26,7 @@ export function createWorld(
     wind: seedStream(opts.seed, 'wind'),
     market: seedStream(opts.seed, 'market'),
     misc: seedStream(opts.seed, 'misc'),
+    agents: seedStream(opts.seed, 'agents'),
   };
   const regions: WorldState['wind']['regions'] = {};
   for (const region of data.wind.regions) {
@@ -55,7 +57,7 @@ export function createWorld(
   }
 
   const state: WorldState = {
-    schemaVersion: 8,
+    schemaVersion: 10,
     seed: opts.seed,
     tick: START_TICK,
     rng,
@@ -93,6 +95,8 @@ export function createWorld(
     },
     captains: {},
     ships: {},
+    agents: {},
+    traffic: {},
     playerCaptainId: PLAYER_CAPTAIN_ID,
     nextId: 2,
     goals: { pinnaceSavingsReached: false },
@@ -105,5 +109,6 @@ export function createWorld(
   state.ships[PLAYER_SHIP_ID] = actors.ship;
   syncPlayerView(state, 'fromActors');
   recordPriceNote(state, data, startPort.id);
+  reconcileTraderPopulation(state, data);
   return state;
 }

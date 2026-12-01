@@ -12,6 +12,7 @@ export const dataUrlsSchema = z.strictObject({
   skills: z.string().min(1),
   abilities: z.string().min(1),
   xpRules: z.string().min(1),
+  population: z.string().min(1).optional(),
   navgrid: z.string().min(1),
 });
 

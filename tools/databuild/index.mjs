@@ -129,10 +129,10 @@ function mergeWind(wind, geo) {
 }
 
 async function build() {
-  const names = ['goods', 'ports', 'ship', 'ships', 'wind', 'balance', 'skills', 'abilities', 'xpRules'];
+  const names = ['goods', 'ports', 'ship', 'ships', 'wind', 'balance', 'skills', 'abilities', 'xpRules', 'population'];
   const jsonRaw = Object.fromEntries(
     await Promise.all(
-      ['wind', 'balance', 'abilities', 'xpRules'].map(async (name) => [
+      ['wind', 'balance', 'abilities', 'xpRules', 'population'].map(async (name) => [
         name,
         await readJson(resolve(dataDir, `${name === 'xpRules' ? 'xp-rules' : name}.json`)),
       ]),

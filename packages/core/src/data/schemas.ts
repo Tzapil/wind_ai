@@ -15,6 +15,17 @@ export const GoodDefSchema = z.strictObject({
   weight: z.literal(1),
 });
 
+export const PopulationDefSchema = z.strictObject({
+  traderPerPort: z.number().int().nonnegative(),
+  minTradeMarginRatio: fraction,
+  tradeQtyPerVoyage: positive,
+  names: z.strictObject({
+    given: z.array(z.string().min(1)).min(1),
+    family: z.array(z.string().min(1)).min(1),
+  }),
+});
+export type PopulationDef = z.infer<typeof PopulationDefSchema>;
+
 const marketEntry = z.strictObject({
   role: z.enum(['producer', 'neutral', 'consumer']),
   target: positive,
@@ -219,6 +230,7 @@ export const SourceGameDataSchema = z
     skills: z.array(SkillDefSchema).length(18),
     abilities: z.array(AbilityDefSchema),
     xpRules: z.array(XpRuleSchema),
+    population: PopulationDefSchema.optional(),
   })
   .superRefine((data, ctx) => {
     const goodIds = new Set<string>();
