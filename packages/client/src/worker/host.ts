@@ -14,6 +14,7 @@ import type {
   WorldState,
 } from '@poputnogo-vetra/core';
 import { loadGameData } from './data';
+import { snapshotForClient } from './snapshot';
 import { workerRequestSchema } from './protocol';
 import type { DataUrls, DebugInfo, ReplayPackage, WorkerResponse } from './protocol';
 
@@ -94,7 +95,7 @@ export class SimulationHost {
             this.post({
               type: 'snapshot',
               tick: this.state.tick,
-              state: structuredClone(this.state),
+              state: snapshotForClient(this.state),
               events: [{ type: 'CommandRejected', command: message.command.type, reason: 'dev_disabled' }],
               at: now,
             });
@@ -188,7 +189,7 @@ export class SimulationHost {
     this.post({
       type: 'snapshot',
       tick: this.state.tick,
-      state: structuredClone(this.state),
+      state: snapshotForClient(this.state),
       events,
       at: now,
     });
@@ -207,7 +208,7 @@ export class SimulationHost {
     this.post({
       type: 'snapshot',
       tick: this.state!.tick,
-      state: structuredClone(this.state!),
+      state: snapshotForClient(this.state!),
       events: [],
       at: now,
     });

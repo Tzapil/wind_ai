@@ -39,7 +39,7 @@ test('HUD fits 1280×720 and controls time and sails', async ({ page }) => {
   const pause = page.getByRole('button', { name: 'Пауза' });
   await pause.click();
   await expect(pause).toHaveAttribute('aria-pressed', 'true');
-  await page.waitForTimeout(150);
+  await page.waitForTimeout(400);
   const frozenTick = await page.evaluate(
     () =>
       (window as typeof window & { poputnogo: App }).poputnogo.store.snapshot

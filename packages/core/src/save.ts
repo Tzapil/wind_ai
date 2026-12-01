@@ -148,11 +148,12 @@ const agentSchema = z.strictObject({
   ]),
   behavior: z.literal('sail'),
   spawnedAtTick: nonnegative,
+  lastLodTick: nonnegative,
 });
 
 /** Shape of the current JSON-compatible simulation state. */
 export const WorldStateSchema = z.strictObject({
-  schemaVersion: z.literal(10),
+  schemaVersion: z.literal(11),
   seed: integer,
   tick: nonnegative,
   rng: z.strictObject({ wind: rng, market: rng, misc: rng, agents: rng }),
@@ -191,7 +192,11 @@ export const WorldStateSchema = z.strictObject({
   stats: statsSchema,
 }) satisfies z.ZodType<WorldState>;
 
-const worldV9Schema = WorldStateSchema.omit({ traffic: true }).extend({
+const worldV10Schema = WorldStateSchema.extend({
+  schemaVersion: z.literal(10),
+  agents: z.record(z.string(), agentSchema.omit({ lastLodTick: true })),
+});
+const worldV9Schema = worldV10Schema.omit({ traffic: true }).extend({
   schemaVersion: z.literal(9),
 });
 const worldV8Schema = worldV9Schema.omit({ rng: true, agents: true }).extend({
@@ -441,6 +446,14 @@ const migrations: readonly ((state: unknown, data: GameData) => unknown)[] = [
   (value) => {
     const state = parse(worldV9Schema, value, 'state v9');
     return { ...state, schemaVersion: 10, traffic: {} };
+  },
+  (value) => {
+    const state = parse(worldV10Schema, value, 'state v10');
+    return { ...state, schemaVersion: 11, agents: Object.fromEntries(
+      Object.entries(state.agents).map(([id, agent]) => [id, {
+        ...agent, lastLodTick: 0,
+      }]),
+    ) };
   },
 ];
 

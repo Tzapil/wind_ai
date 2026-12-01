@@ -73,6 +73,14 @@ test('wind strokes turn with the local wind and night shading follows game time'
       }
     ).poputnogo;
     app.store.setPaused(true);
+  });
+  await page.waitForTimeout(400);
+  await page.evaluate(() => {
+    const app = (
+      window as typeof window & {
+        poputnogo: { store: import('../src/store/ClientStore').ClientStore };
+      }
+    ).poputnogo;
     const snapshot = app.store.snapshot.value!;
     app.store.snapshot.value = {
       ...snapshot,

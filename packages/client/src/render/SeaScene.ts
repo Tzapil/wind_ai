@@ -65,6 +65,10 @@ const ROUTE_DASH_PX = 9;
 const ROUTE_GAP_PX = 7;
 const PORT_HIT_RADIUS_PX = 22;
 const CROSS_DURATION_MS = 450;
+const NATION_COLORS: Record<string, number> = {
+  neutral: 0xe8d7ad, ottoman: 0xc74d3d, italian: 0x69a971,
+  french: 0x6488c4, spanish: 0xd6a43c, portuguese: 0x67a781,
+};
 
 function project(lon: number, lat: number): { x: number; y: number } {
   const phi = lat * DEG_TO_RAD;
@@ -94,6 +98,10 @@ export class SeaScene extends Phaser.Scene {
   private fallbackShip = { x: 0, y: 0 };
   private shipImage: Phaser.GameObjects.Image | undefined;
   private shipLabel: Phaser.GameObjects.Text | undefined;
+  private npcShips = new Map<string, Phaser.GameObjects.Image>();
+  private npcFlags: Phaser.GameObjects.Graphics | undefined;
+  private npcTooltip: Phaser.GameObjects.Text | undefined;
+  private hoveredNpc: string | null = null;
   private anchorImage: Phaser.GameObjects.Image | undefined;
   private wake: Phaser.GameObjects.Graphics | undefined;
   private courseGraphics: Phaser.GameObjects.Graphics | undefined;
@@ -200,6 +208,11 @@ export class SeaScene extends Phaser.Scene {
     const shipAsset = asset('ship.tartana.top');
     const anchorAsset = asset('ui.anchor.icon');
     this.wake = this.add.graphics().setDepth(5);
+    this.npcFlags = this.add.graphics().setDepth(7);
+    this.npcTooltip = this.add.text(0, 0, '', {
+      fontFamily: 'PT Serif', fontSize: '16px', color: '#f8edd5',
+      backgroundColor: '#382e25', padding: { x: 6, y: 4 },
+    }).setDepth(9).setVisible(false);
     this.shipImage = this.add
       .image(this.fallbackShip.x, this.fallbackShip.y, shipAsset.key, 0)
       .setOrigin(...shipAsset.anchor)
@@ -251,6 +264,9 @@ export class SeaScene extends Phaser.Scene {
       this.markers = [];
       this.wakePoints = [];
       this.renderedShip = undefined;
+      for (const image of this.npcShips.values()) image.destroy();
+      this.npcShips.clear();
+      this.hoveredNpc = null;
       this.seenSnapshot = null;
       this.rejectedPoint = null;
     });
@@ -259,6 +275,7 @@ export class SeaScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     const camera = this.cameras.main;
     this.updateShip();
+    this.updateNpcShips();
     this.pixelRatio =
       this.game.canvas.width / this.game.canvas.clientWidth || 1;
     if (Math.abs(camera.zoom - this.targetZoom) > 0.0001) {
@@ -299,6 +316,7 @@ export class SeaScene extends Phaser.Scene {
         .setPosition(marker.x + 14 * scale, marker.y - 34 * scale);
     }
     this.shipImage?.setScale(scale * SHIP_SCALE);
+    for (const image of this.npcShips.values()) image.setScale(scale * SHIP_SCALE);
     this.anchorImage?.setScale(scale * SHIP_SCALE);
     this.drawWake(scale);
     this.drawCourse(scale);
@@ -389,6 +407,64 @@ export class SeaScene extends Phaser.Scene {
     this.anchorImage
       ?.setVisible(ship.anchored)
       .setPosition(pose.x + 42 * scale, pose.y - 28 * scale);
+  }
+
+  private updateNpcShips(): void {
+    const current = this.store.snapshot.value;
+    const flags = this.npcFlags;
+    const tooltip = this.npcTooltip;
+    if (!flags || !tooltip) return;
+    flags.clear();
+    const visible = new Set<string>();
+    const scale = this.pixelRatio / this.cameras.main.zoom;
+    const alpha = shipInterpolationAlpha(
+      performance.now() - this.snapshotReceivedAt, this.store.timeScale.value,
+    );
+    if (current) for (const agent of Object.values(current.state.agents)) {
+      const captain = current.state.captains[agent.captainId];
+      const ship = current.state.ships[agent.shipId];
+      if (agent.lod !== 'near' || captain?.location.kind !== 'sea' || !ship) continue;
+      visible.add(agent.id);
+      let image = this.npcShips.get(agent.id);
+      if (!image) {
+        const sprite = asset('ship.tartana.top');
+        image = this.add.image(ship.x, ship.y, sprite.key, ship.sails)
+          .setOrigin(...sprite.anchor).setDepth(6).setInteractive();
+        image.on('pointerover', () => { this.hoveredNpc = agent.id; });
+        image.on('pointerout', () => {
+          if (this.hoveredNpc === agent.id) this.hoveredNpc = null;
+        });
+        this.npcShips.set(agent.id, image);
+      }
+      const previous = this.store.prevSnapshot.value?.state.ships[agent.shipId];
+      const pose = previous && this.store.prevSnapshot.value!.tick < current.tick
+        ? interpolateShip(previous, ship, alpha) : ship;
+      const color = NATION_COLORS[captain.nationId] ?? NATION_COLORS.neutral!;
+      image.setPosition(pose.x, pose.y)
+        .setRotation(Phaser.Math.DegToRad(pose.heading))
+        .setFrame(ship.sails).setTint(color);
+      flags.lineStyle(2 * scale, INK, 1);
+      flags.lineBetween(pose.x + 12 * scale, pose.y - 9 * scale,
+        pose.x + 12 * scale, pose.y - 28 * scale);
+      flags.fillStyle(color, 1);
+      flags.fillTriangle(pose.x + 12 * scale, pose.y - 28 * scale,
+        pose.x + 28 * scale, pose.y - 23 * scale,
+        pose.x + 12 * scale, pose.y - 18 * scale);
+      if (this.hoveredNpc === agent.id) tooltip.setVisible(true)
+        .setText(t('ui.npc.tooltip', {
+          name: captain.name,
+          role: t('ui.npc.role.trader'),
+          nation: t(`ui.npc.nation.${captain.nationId}` as TranslationKey),
+        }))
+        .setPosition(pose.x + 24 * scale, pose.y - 52 * scale)
+        .setScale(scale);
+    }
+    for (const [id, image] of this.npcShips) {
+      if (visible.has(id)) continue;
+      image.destroy();
+      this.npcShips.delete(id);
+    }
+    if (!this.hoveredNpc || !visible.has(this.hoveredNpc)) tooltip.setVisible(false);
   }
 
   private drawWake(scale: number): void {

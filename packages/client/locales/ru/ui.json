@@ -247,5 +247,13 @@
   "ui.dev.pathTime": "A*, мс",
   "ui.dev.hash": "Хэш состояния",
   "ui.dev.export": "Скачать пакет воспроизведения",
-  "ui.dev.exportError": "Не удалось выгрузить пакет воспроизведения"
+  "ui.dev.exportError": "Не удалось выгрузить пакет воспроизведения",
+  "ui.npc.tooltip": "{name} · {role} · {nation}",
+  "ui.npc.role.trader": "Торговец",
+  "ui.npc.nation.neutral": "Независимый",
+  "ui.npc.nation.ottoman": "Османская держава",
+  "ui.npc.nation.italian": "Итальянские города",
+  "ui.npc.nation.french": "Франция",
+  "ui.npc.nation.spanish": "Испания",
+  "ui.npc.nation.portuguese": "Португалия"
 }

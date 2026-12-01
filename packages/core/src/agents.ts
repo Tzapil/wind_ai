@@ -13,10 +13,17 @@ import type { MapPoint } from './util/geo.js';
 
 const MAX_FAR_AGENTS = 350;
 const FAR_DISTANCE_KM = 180;
+const NEAR_DISTANCE_KM = 150;
+const MAX_NEAR_AGENTS = 30;
+const MIN_LOD_TICKS = 100;
 const KM_PER_KNOT_HOUR = 1.852;
 const routeCaches = new WeakMap<GameData, Map<string, MapPoint[] | null>>();
 type TradeChoice = { destinationPortId: string; goodId: string; score: number };
 const tradeChoices = new WeakMap<GameData['ports'], Map<string, TradeChoice[]>>();
+
+function agentNumber(agent: Agent): number {
+  return Number(agent.id.slice(6));
+}
 
 /** The shared 50 km encounter and traffic cell for far agents. */
 export function spatialCell(point: MapPoint): string {
@@ -138,6 +145,32 @@ function departTrader(state: WorldState, data: GameData, agent: Agent,
   }
 }
 
+function finishTraderVoyage(state: WorldState, data: GameData, agent: Agent): void {
+  const captain = state.captains[agent.captainId]!;
+  const ship = state.ships[agent.shipId]!;
+  if (captain.location.kind !== 'port' || agent.plan.kind !== 'trade') return;
+  const portId = captain.location.portId;
+  const voyage = captain.stats.voyages.at(-1);
+  if (voyage && voyage.endTick === null) {
+    voyage.toPortId = portId;
+    voyage.endTick = state.tick;
+  }
+  for (const lot of [...ship.cargo]) {
+    const events = applyTrade(state,
+      { type: 'SellGoods', goodId: lot.goodId, qty: lot.qty }, data, ship.id);
+    for (const event of events) {
+      if (event.type === 'TradeProfit') {
+        captain.stats.totalProfit += event.profit;
+        if (voyage) voyage.profit += event.profit;
+      }
+    }
+    captain.stats.tradesCount += 1;
+  }
+  agent.far = { path: [], seg: 0, segProgressKm: 0, avgSpeedKn: 0 };
+  agent.plan = { kind: 'idle' };
+  ship.nav = navFromShip(ship);
+}
+
 function advanceFarTrader(state: WorldState, data: GameData, agent: Agent,
   routeBudget: { remaining: number }): void {
   const far = agent.far;
@@ -186,27 +219,72 @@ function advanceFarTrader(state: WorldState, data: GameData, agent: Agent,
   ship.anchored = true;
   ship.sails = 0;
   ship.routePortId = null;
+  ship.route = [];
+  ship.routeLegStart = null;
   captain.location = { kind: 'port', portId };
-  const voyage = captain.stats.voyages.at(-1);
-  if (voyage && voyage.endTick === null) {
-    voyage.toPortId = portId;
-    voyage.endTick = state.tick;
+  finishTraderVoyage(state, data, agent);
+}
+
+/** Switches between hourly route travel and full ship navigation without moving the vessel. */
+export function reconcileAgentLod(state: WorldState, data: GameData): void {
+  const player = state.ships[state.captains[state.playerCaptainId]!.shipId!]!;
+  const ordered = Object.values(state.agents).sort((a, b) => agentNumber(a) - agentNumber(b));
+  let nearCount = ordered.filter((agent) => agent.lod === 'near').length;
+  for (const agent of ordered) {
+    if (agent.lod !== 'near' || state.tick - agent.lastLodTick < MIN_LOD_TICKS) continue;
+    const ship = state.ships[agent.shipId]!;
+    if (realDistance(ship, player) <= FAR_DISTANCE_KM || ship.combatZoneId) continue;
+    if (agent.plan.kind === 'trade' && state.captains[agent.captainId]!.location.kind === 'sea') {
+      const destinationId = agent.plan.destinationPortId;
+      const destination = data.ports.find((port) => port.id === destinationId);
+      const remaining = [...ship.route];
+      if (remaining.length === 0 && destination) remaining.push(destination.anchorage);
+      agent.far = { path: [{ x: ship.x, y: ship.y }, ...remaining],
+        seg: 0, segProgressKm: 0, avgSpeedKn: ship.speedKn };
+    } else agent.far = { path: [], seg: 0, segProgressKm: 0, avgSpeedKn: 0 };
+    ship.route = [];
+    ship.routeLegStart = null;
+    ship.nav = navFromShip(ship);
+    agent.lod = 'far';
+    agent.lastLodTick = state.tick;
+    nearCount -= 1;
   }
-  for (const lot of [...ship.cargo]) {
-    const events = applyTrade(state,
-      { type: 'SellGoods', goodId: lot.goodId, qty: lot.qty }, data, ship.id);
-    for (const event of events) {
-      if (event.type === 'TradeProfit') {
-        captain.stats.totalProfit += event.profit;
-        if (voyage) voyage.profit += event.profit;
-      }
+  for (const agent of ordered.filter((entry) => entry.lod === 'far')
+    .sort((a, b) => realDistance(state.ships[a.shipId]!, player) -
+      realDistance(state.ships[b.shipId]!, player) || agentNumber(a) - agentNumber(b))) {
+    if (nearCount >= MAX_NEAR_AGENTS || state.tick - agent.lastLodTick < MIN_LOD_TICKS) continue;
+    const ship = state.ships[agent.shipId]!;
+    if (realDistance(ship, player) >= NEAR_DISTANCE_KM) continue;
+    const far = agent.far;
+    if (agent.plan.kind === 'trade' && far && far.path.length > far.seg + 1) {
+      ship.route = far.path.slice(far.seg + 1);
+      ship.routeLegStart = { x: ship.x, y: ship.y };
+      ship.routePortId = agent.plan.destinationPortId;
+      ship.steer = 0;
     }
-    captain.stats.tradesCount += 1;
+    agent.lod = 'near';
+    agent.lastLodTick = state.tick;
+    nearCount += 1;
   }
-  far.path = [];
-  far.seg = 0;
-  agent.plan = { kind: 'idle' };
-  ship.nav = navFromShip(ship);
+}
+
+/** Completes near voyages and starts the next trader journey on the hourly queue. */
+export function advanceNearAgents(state: WorldState, data: GameData): void {
+  const routeBudget = { remaining: 5 };
+  for (const agent of Object.values(state.agents).sort((a, b) => agentNumber(a) - agentNumber(b))) {
+    if (agent.lod !== 'near') continue;
+    const captain = state.captains[agent.captainId]!;
+    if (captain.location.kind !== 'port') continue;
+    finishTraderVoyage(state, data, agent);
+    if (Number(agent.id.slice(6)) % TICKS_PER_HOUR !== state.tick % TICKS_PER_HOUR) continue;
+    departTrader(state, data, agent, routeBudget);
+    if (agent.plan.kind === 'trade' && agent.far) {
+      const ship = state.ships[agent.shipId]!;
+      ship.route = agent.far.path.slice(1);
+      ship.routeLegStart = { x: ship.x, y: ship.y };
+      ship.nav = navFromShip(ship);
+    }
+  }
 }
 
 /** Advances one twenty-fifth of the far fleet per tick, once per game hour per agent. */
@@ -263,6 +341,7 @@ function spawnTrader(state: WorldState, data: GameData, portId: string): void {
     id, role: 'trader', captainId, shipId, homePortId: portId,
     lod: 'far', far: { path: [], seg: 0, segProgressKm: 0, avgSpeedKn: 0 },
     plan: { kind: 'idle' }, behavior: 'sail', spawnedAtTick: state.tick,
+    lastLodTick: 0,
   };
   state.agents[id] = agent;
 }

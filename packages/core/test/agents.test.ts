@@ -9,7 +9,9 @@ import { parseNavGrid } from '../src/nav/navgrid.js';
 import { readFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { unitPrice } from '../src/market.js';
-import { advanceFarAgents, decayTraffic } from '../src/agents.js';
+import { advanceFarAgents, decayTraffic, reconcileAgentLod } from '../src/agents.js';
+import { realDistance } from '../src/util/geo.js';
+import { findRoute } from '../src/nav/pathfinding.js';
 import type { GameData } from '../src/types.js';
 import goods from '../../client/public/data/goods.json';
 import ports from '../../client/public/data/ports.json';
@@ -77,7 +79,7 @@ describe('A-07 trader population foundation', () => {
     delete old.state.traffic;
     delete (old.state.rng as { agents?: unknown }).agents;
     const loaded = deserialize(old, data);
-    expect(loaded.schemaVersion).toBe(10);
+    expect(loaded.schemaVersion).toBe(11);
     expect(loaded.agents).toEqual({});
     expect(loaded.rng.agents).toHaveLength(4);
     expect(old.state.agents).toBeUndefined();
@@ -89,8 +91,10 @@ describe('A-07 trader population foundation', () => {
     old.schemaVersion = 9;
     old.state.schemaVersion = 9;
     delete old.state.traffic;
+    for (const agent of Object.values(old.state.agents as Record<string, Record<string, unknown>>))
+      delete agent.lastLodTick;
     const loaded = deserialize(old, data);
-    expect(loaded.schemaVersion).toBe(10);
+    expect(loaded.schemaVersion).toBe(11);
     expect(loaded.traffic).toEqual({});
     expect(old.state.traffic).toBeUndefined();
   });
@@ -211,4 +215,91 @@ describe('A-07 far trader voyages', () => {
     const average = (performance.now() - started) / ticks;
     expect(average).toBeLessThanOrEqual(0.5);
   }, 120_000);
+});
+
+describe('A-08 near trader navigation', () => {
+  it('moves a promoted trader with the same tick navigation as the player', () => {
+    const nav = parseNavGrid(new Uint8Array(readFileSync(
+      new URL('../../client/public/data/navgrid.bin', import.meta.url))));
+    const liveData = { ...data, nav };
+    const state = createWorld(liveData, { seed: 7, playerName: 'Captain' });
+    const agent = Object.values(state.agents).find((entry) => entry.homePortId === 'athens')!;
+    const ship = state.ships[agent.shipId]!;
+    const destination = liveData.ports.find((port) => port.id === 'istanbul')!;
+    const route = findRoute(nav, ship, destination.anchorage)!;
+    agent.plan = { kind: 'trade', destinationPortId: destination.id };
+    agent.far = { path: [{ x: ship.x, y: ship.y }, ...route.waypoints],
+      seg: 0, segProgressKm: 0, avgSpeedKn: 4 };
+    state.agents = { [agent.id]: agent };
+    state.captains = { [state.playerCaptainId]: state.captains[state.playerCaptainId]!,
+      [agent.captainId]: state.captains[agent.captainId]! };
+    state.ships = { [state.captains[state.playerCaptainId]!.shipId!]:
+      state.ships[state.captains[state.playerCaptainId]!.shipId!]!,
+    [agent.shipId]: ship };
+    state.captains[agent.captainId]!.location = { kind: 'sea' };
+    ship.anchored = false;
+    ship.sails = 2;
+    const before = { x: ship.x, y: ship.y };
+    for (let tick = 0; tick < 20; tick += 1) step(state, [], liveData);
+    expect(agent.lod).toBe('near');
+    expect(realDistance(before, ship)).toBeGreaterThan(0.5);
+    expect(ship.nav.x).toBe(ship.x);
+  });
+
+  it('preserves the exact ship position on both transitions and retains the remaining route', () => {
+    const state = createWorld(data, { seed: 7, playerName: 'Captain' });
+    const agent = Object.values(state.agents).find((entry) => entry.homePortId === 'athens')!;
+    const ship = state.ships[agent.shipId]!;
+    const player = state.ships[state.captains[state.playerCaptainId]!.shipId!]!;
+    const start = { x: ship.x, y: ship.y };
+    const end = { x: start.x + 100, y: start.y };
+    agent.plan = { kind: 'trade', destinationPortId: 'genoa' };
+    agent.far = { path: [start, end], seg: 0, segProgressKm: 0, avgSpeedKn: 4 };
+    state.captains[agent.captainId]!.location = { kind: 'sea' };
+    ship.x += 20;
+    agent.far.segProgressKm = realDistance(start, ship);
+    const before = { x: ship.x, y: ship.y };
+    reconcileAgentLod(state, data);
+    expect(agent.lod).toBe('near');
+    expect(realDistance(before, ship)).toBeLessThan(1);
+    expect(ship.route).toEqual([end]);
+    player.x += 1000;
+    state.tick += 100;
+    reconcileAgentLod(state, data);
+    expect(agent.lod).toBe('far');
+    expect(realDistance(before, ship)).toBeLessThan(1);
+    expect(agent.far?.path[0]).toEqual(before);
+    expect(agent.far?.path[1]).toEqual(end);
+  });
+
+  it('does not switch the same trader twice within 100 ticks', () => {
+    const state = createWorld(data, { seed: 7, playerName: 'Captain' });
+    const agent = Object.values(state.agents).find((entry) => entry.homePortId === 'athens')!;
+    const player = state.ships[state.captains[state.playerCaptainId]!.shipId!]!;
+    reconcileAgentLod(state, data);
+    expect(agent.lod).toBe('near');
+    const firstTick = agent.lastLodTick;
+    player.x += 1000;
+    for (let tick = 1; tick < 100; tick += 1) {
+      state.tick = firstTick + tick;
+      reconcileAgentLod(state, data);
+      expect(agent.lod).toBe('near');
+    }
+    state.tick = firstTick + 100;
+    reconcileAgentLod(state, data);
+    expect(agent.lod).toBe('far');
+  });
+
+  it('migrates a version 10 save with existing traders', () => {
+    const original = serialize(createWorld(data, { seed: 9, playerName: 'Captain' }));
+    const old = structuredClone(original) as typeof original & { state: Record<string, unknown> };
+    old.schemaVersion = 10;
+    old.state.schemaVersion = 10;
+    for (const agent of Object.values(old.state.agents as Record<string, Record<string, unknown>>))
+      delete agent.lastLodTick;
+    const loaded = deserialize(old, data);
+    expect(loaded.schemaVersion).toBe(11);
+    expect(Object.values(loaded.agents).every((agent) => agent.lastLodTick === 0)).toBe(true);
+    expect(old.state.agents).not.toEqual(loaded.agents);
+  });
 });
