@@ -117,7 +117,7 @@ describe('A-06 shipyard', () => {
     }
     const before = structuredClone(legacy);
     const loaded = deserialize(legacy, data);
-    expect(loaded.schemaVersion).toBe(10);
+    expect(loaded.schemaVersion).toBe(11);
     expect(loaded.ships.ship_1?.name).toBe('');
     expect(loaded.ships.ship_1?.xp).toEqual({ maneuverability: 0, armament: 0, construction: 0 });
     expect(legacy).toEqual(before);

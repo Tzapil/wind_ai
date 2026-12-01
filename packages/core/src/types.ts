@@ -58,10 +58,11 @@ export interface Agent {
   plan: { kind: 'idle' } | { kind: 'trade'; destinationPortId: PortId };
   behavior: 'sail';
   spawnedAtTick: number;
+  lastLodTick: number;
 }
 
 export interface WorldState {
-  schemaVersion: 6 | 7 | 8 | 9 | 10;
+  schemaVersion: 6 | 7 | 8 | 9 | 10 | 11;
   seed: number;
   tick: number;
   rng: { wind: RngState; market: RngState; misc: RngState; agents: RngState };

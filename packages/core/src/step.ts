@@ -17,14 +17,14 @@ import {
   advanceStarvation,
   applyPortCommand,
 } from './provisions.js';
-import { actorForShip, playerShipId, syncPlayerView } from './actors.js';
+import { actorForShip, navFromShip, playerShipId, syncPlayerView } from './actors.js';
 import { setDebugModifier } from './modifiers.js';
 import { applySkillCommand, awardEventXp } from './skills.js';
 import { applyProgressionCommand, awardProgressionEvent, portAccess } from './progression.js';
 import { realDistance } from './util/geo.js';
 import { TICKS_PER_HOUR } from './time.js';
 import { applyShipCommand, awardShipXp } from './shipyard.js';
-import { advanceFarAgents, decayTraffic, reconcileTraderPopulation } from './agents.js';
+import { advanceFarAgents, advanceNearAgents, decayTraffic, reconcileAgentLod, reconcileTraderPopulation, spatialCell } from './agents.js';
 
 const id = z.string().min(1);
 const qty = z.number().int().positive();
@@ -280,19 +280,31 @@ export function step(
   // 3. Wind transitions.
   events.push(...advanceWind(state));
   // 4. Navigation.
+  if (state.schemaVersion >= 11) reconcileAgentLod(state, data);
   const farShipIds = new Set(state.schemaVersion >= 9
     ? Object.values(state.agents).filter((agent) => agent.lod === 'far').map((agent) => agent.shipId)
+    : []);
+  const nearShipIds = new Set(state.schemaVersion >= 11
+    ? Object.values(state.agents).filter((agent) => agent.lod === 'near').map((agent) => agent.shipId)
     : []);
   for (const id of Object.keys(state.ships).sort()) {
     if (farShipIds.has(id)) continue;
     const vessel = state.ships[id]!;
     const before = { x: vessel.x, y: vessel.y, speedKn: vessel.speedKn };
+    const previousCell = nearShipIds.has(id) ? spatialCell(before) : null;
     const shipEvents = advanceShip(state, data, id);
+    if (previousCell) {
+      const cell = spatialCell(vessel);
+      if (cell !== previousCell)
+        state.traffic[cell] = (state.traffic[cell] ?? 0) + 1;
+    }
     const distanceKm = Math.min(realDistance(before, vessel),
       Math.max(before.speedKn, vessel.speedKn) * REAL_KM_PER_KNOT_TICK);
     if (distanceKm > 0) state.captains[vessel.ownerId]!.sailedKm += distanceKm;
     if (id === shipId) events.push(...shipEvents);
+    else vessel.nav = navFromShip(vessel);
   }
+  if (state.schemaVersion >= 11) advanceNearAgents(state, data);
   if (state.schemaVersion >= 9) advanceFarAgents(state, data);
   if (state.tick % TICKS_PER_HOUR === 0) {
     for (const id of Object.keys(state.captains).sort()) {
